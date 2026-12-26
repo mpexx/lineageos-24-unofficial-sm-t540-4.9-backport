@@ -1,0 +1,2 @@
+vendor.display.config::IDisplayConfig u:object_r:vendor_t540_displayconfig_hwservice:s0
+vendor.qti.hardware.display.mapper::IQtiMapper u:object_r:hal_graphics_mapper_hwservice:s0

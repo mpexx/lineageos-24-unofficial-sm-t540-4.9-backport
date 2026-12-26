@@ -1,0 +1,15 @@
+diff --git a/cros_gralloc/cros_gralloc_driver.cc b/cros_gralloc/cros_gralloc_driver.cc
+--- a/cros_gralloc/cros_gralloc_driver.cc
++++ b/cros_gralloc/cros_gralloc_driver.cc
+@@ -110,6 +110,11 @@ static struct driver *init_try_node(int idx, char const *str)
+ 	if (fd < 0)
+ 		return NULL;
+ 
++	// On QEMU 2D the allocator needs the primary node for dumb buffers.
++	// Leave DRM master to the display composer even if gralloc opens first.
++	if (idx < DRM_RENDER_NODE_START && drmIsMaster(fd))
++		drmDropMaster(fd);
++
+ 	drv = drv_create(fd, NULL);
+ 	if (!drv)
+ 		close(fd);

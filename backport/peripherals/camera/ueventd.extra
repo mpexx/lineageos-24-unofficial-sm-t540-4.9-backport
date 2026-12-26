@@ -1,0 +1,6 @@
+/dev/media0 0660 system camera
+/dev/media1 0660 system camera
+/dev/v4l-subdev* 0660 system camera
+/dev/video0 0660 system camera
+/dev/video1 0660 system camera
+/dev/video2 0660 system camera

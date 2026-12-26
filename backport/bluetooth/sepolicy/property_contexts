@@ -1,0 +1,2 @@
+vendor.qcom.bluetooth.soc u:object_r:vendor_t540_bt_prop:s0 exact string
+persist.vendor.qcom.bluetooth.soc u:object_r:vendor_t540_bt_prop:s0 exact string

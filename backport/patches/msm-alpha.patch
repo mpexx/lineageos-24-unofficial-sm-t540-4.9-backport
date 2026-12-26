@@ -1,0 +1,39 @@
+--- a/drm/DrmPlane.h
++++ b/drm/DrmPlane.h
+@@ -129,6 +129,7 @@
+   DrmProperty zpos_property_;
+   DrmProperty rotation_property_;
+   DrmProperty alpha_property_;
++  uint16_t alpha_max_ = UINT16_MAX;
+   DrmProperty blend_property_;
+   DrmProperty in_fence_fd_property_;
+   DrmProperty color_encoding_property_;
+--- a/drm/DrmPlane.cpp
++++ b/drm/DrmPlane.cpp
+@@ -165,7 +165,16 @@
+     rotation_property_.GetEnumMask(transform_enum_mask_);
+   }
+ 
+-  GetPlaneProperty("alpha", alpha_property_, Presence::kOptional);
++  if (GetPlaneProperty("alpha", alpha_property_, Presence::kOptional)) {
++    // Downstream SDE exposes alpha in [0,255]. Standard DRM planes
++    // use [0,65535]. Cache the exceptional range once per plane.
++    const auto [lo_err, lo] = alpha_property_.RangeMin();
++    const auto [hi_err, hi] = alpha_property_.RangeMax();
++    if (lo_err == 0 && hi_err == 0 && lo == 0 && hi == UINT8_MAX) {
++      alpha_max_ = UINT8_MAX;
++      ALOGI("Using legacy 8-bit plane alpha");
++    }
++  }
+ 
+   if (GetPlaneProperty("pixel blend mode", blend_property_,
+                        Presence::kOptional)) {
+@@ -453,7 +462,7 @@
+ 
+   if (alpha_property_ &&
+       !alpha_property_.AtomicSet(pset,
+-                                 std::lround(layer.pi.alpha * UINT16_MAX))) {
++                                 std::lround(layer.pi.alpha * alpha_max_))) {
+     return -EINVAL;
+   }
+ 

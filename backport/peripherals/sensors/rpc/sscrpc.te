@@ -1,0 +1,9 @@
+type vendor_t540_sscrpc, domain;
+type vendor_t540_sscrpc_exec, exec_type, vendor_file_type, file_type;
+type vendor_t540_fastrpc_device, dev_type;
+init_daemon_domain(vendor_t540_sscrpc)
+allow vendor_t540_sscrpc { vendor_t540_fastrpc_device ion_device }:chr_file rw_file_perms;
+allow vendor_t540_sscrpc mnt_vendor_file:dir search;
+allow vendor_t540_sscrpc vendor_t540_sensors_data:dir create_dir_perms;
+allow vendor_t540_sscrpc vendor_t540_sensors_data:file create_file_perms;
+allow vendor_t540_sensors vendor_t540_sensors_data:fifo_file create_file_perms;

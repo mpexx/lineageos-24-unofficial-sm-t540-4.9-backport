@@ -1,0 +1,2 @@
+/vendor/bin/hw/t540-keymaster-service u:object_r:hal_keymaster_default_exec:s0
+/dev/tee(priv)?0 u:object_r:tee_device:s0

@@ -1,0 +1,3 @@
+/vendor/bin/t540-rmtfs        u:object_r:vendor_t540_rmt_exec:s0
+/vendor/bin/t540-radio-watch  u:object_r:vendor_t540_watch_exec:s0
+/dev/block/by-name/fs[cg]     u:object_r:vendor_t540_modemst_block:s0

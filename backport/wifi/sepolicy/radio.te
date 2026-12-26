@@ -1,0 +1,71 @@
+# Distinct transitions prevent helper programs from inheriting each other's
+# access to the modem trigger, calibration data or RFS scratch directory.
+type vendor_t540_cnss, domain;
+type vendor_t540_cnss_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(vendor_t540_cnss)
+type vendor_t540_pm, domain;
+type vendor_t540_pm_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(vendor_t540_pm)
+type vendor_t540_proxy, domain;
+type vendor_t540_proxy_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(vendor_t540_proxy)
+type vendor_t540_pd, domain;
+type vendor_t540_pd_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(vendor_t540_pd)
+type vendor_t540_irsc, domain;
+type vendor_t540_irsc_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(vendor_t540_irsc)
+type vendor_t540_rmt, domain;
+type vendor_t540_rmt_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(vendor_t540_rmt)
+type vendor_t540_tftp, domain;
+type vendor_t540_tftp_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(vendor_t540_tftp)
+
+# Legacy MSM_IPC sockets are class socket on Samsung 4.9. Only irsc_util
+# configures security rules. The clients use the router's query ioctls.
+allow vendor_t540_irsc self:socket { create ioctl };
+allowxperm vendor_t540_irsc self:socket ioctl { 0xc305 };
+attribute vendor_t540_qmi_client;
+typeattribute vendor_t540_cnss vendor_t540_qmi_client;
+typeattribute vendor_t540_pm vendor_t540_qmi_client;
+typeattribute vendor_t540_pd vendor_t540_qmi_client;
+typeattribute vendor_t540_rmt vendor_t540_qmi_client;
+typeattribute vendor_t540_tftp vendor_t540_qmi_client;
+allow vendor_t540_qmi_client self:socket create_socket_perms;
+allowxperm vendor_t540_qmi_client self:socket ioctl { 0xc300 0xc301 0xc302 0xc303 0xc304 };
+# Only IPC service publishers bind an address on this 4.9 router.
+allow { vendor_t540_pm vendor_t540_pd vendor_t540_rmt vendor_t540_tftp } self:capability net_bind_service;
+
+type vendor_t540_pm_service, vndservice_manager_type;
+vendor_internal_prop(vendor_t540_pm_prop)
+vndbinder_use(vendor_t540_pm)
+vndbinder_use(vendor_t540_proxy)
+vndbinder_use(vendor_t540_cnss)
+allow vendor_t540_pm vendor_t540_pm_service:service_manager { add find };
+allow { vendor_t540_proxy vendor_t540_cnss } vendor_t540_pm_service:service_manager find;
+binder_call(vendor_t540_pm, vendor_t540_proxy)
+binder_call(vendor_t540_proxy, vendor_t540_pm)
+binder_call(vendor_t540_pm, vendor_t540_cnss)
+binder_call(vendor_t540_cnss, vendor_t540_pm)
+set_prop(vendor_t540_pm, vendor_t540_pm_prop)
+get_prop({ vendor_t540_proxy vendor_t540_cnss }, vendor_t540_pm_prop)
+type vendor_t540_modem_device, dev_type;
+type vendor_t540_ssr_sysfs, fs_type, sysfs_type;
+type vendor_t540_soc_id, fs_type, sysfs_type;
+allow vendor_t540_pm vendor_t540_modem_device:chr_file r_file_perms;
+r_dir_file({ vendor_t540_pm vendor_t540_proxy vendor_t540_cnss vendor_t540_rmt }, vendor_t540_ssr_sysfs)
+allow { vendor_t540_pm vendor_t540_proxy vendor_t540_cnss vendor_t540_rmt } vendor_t540_soc_id:file r_file_perms;
+allow vendor_t540_cnss self:capability net_admin;
+allow vendor_t540_cnss self:{ netlink_socket netlink_generic_socket } create_socket_perms_no_ioctl;
+r_dir_file(vendor_t540_cnss, sysfs_net)
+type vendor_t540_cnss_data, file_type, data_file_type;
+allow vendor_t540_cnss vendor_t540_cnss_data:dir rw_dir_perms;
+allow vendor_t540_cnss vendor_t540_cnss_data:{ file sock_file } create_file_perms;
+
+# Android owns /data/vendor/wifi/{wpa,hostapd}. Traversing the parent
+# must not grant the firmware helper access to supplicant profiles.
+allow { hal_wifi_default hal_wifi_supplicant_default hal_wifi_hostapd_default } vendor_t540_cnss_data:dir search;
+type vendor_t540_wifi_socket, dev_type;
+allow hal_wifi_default vendor_t540_wifi_socket:dir rw_dir_perms;
+allow hal_wifi_default vendor_t540_wifi_socket:sock_file create_file_perms;

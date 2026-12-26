@@ -1,0 +1,6 @@
+# Isolated diagnostic reader. The output fd is opened by init.
+type vendor_t540_gfxdiag, domain;
+type vendor_t540_gfxdiag_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(vendor_t540_gfxdiag)
+unix_socket_connect(vendor_t540_gfxdiag, logdr, logd)
+allow vendor_t540_gfxdiag kmsg_debug_device:chr_file { getattr write };

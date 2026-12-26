@@ -1,0 +1,3 @@
+# Direct requests by the Qualcomm loader, restricted to read-only APNHLOS.
+r_dir_file(kernel, vendor_t540_firmware_file)
+allow kernel vendor_t540_firmware_file:system firmware_load;

@@ -1,0 +1,11 @@
+# Private diagnostic build only. Snapshot even if SurfaceFlinger never starts.
+on boot
+    start t540-gfxdiag
+
+service t540-gfxdiag /vendor/bin/t540-gfxdiag
+    disabled
+    oneshot
+    timeout_period 14
+    user logd
+    group log
+    stdio_to_kmsg

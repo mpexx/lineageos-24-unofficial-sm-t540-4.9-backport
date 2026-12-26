@@ -1,0 +1,32 @@
+--- a/drivers/gpu/drm/msm/dsi-staging/dsi_drm.c
++++ b/drivers/gpu/drm/msm/dsi-staging/dsi_drm.c
+@@ -362,12 +362,12 @@
+ 
+ 		cur_mode = crtc_state->crtc->mode;
+ 
+-		/* No DMS/VRR when drm pipeline is changing */
+-		if (!drm_mode_equal(&cur_mode, adjusted_mode) &&
++		/* DMS needs a running DSI pipeline, not the splash handoff. */
++		if (!display->is_cont_splash_enabled &&
++			!crtc_state->active_changed &&
++			!drm_mode_equal(&cur_mode, adjusted_mode) &&
+ 			(!(dsi_mode.dsi_mode_flags & DSI_MODE_FLAG_VRR)) &&
+-			(!(dsi_mode.dsi_mode_flags & DSI_MODE_FLAG_DYN_CLK)) &&
+-			(!crtc_state->active_changed ||
+-			 display->is_cont_splash_enabled))
++			(!(dsi_mode.dsi_mode_flags & DSI_MODE_FLAG_DYN_CLK)))
+ 			dsi_mode.dsi_mode_flags |= DSI_MODE_FLAG_DMS;
+ 	}
+ 
+--- a/drivers/gpu/drm/msm/dsi-staging/dsi_display.c
++++ b/drivers/gpu/drm/msm/dsi-staging/dsi_display.c
+@@ -6398,7 +6398,8 @@
+ 	if (mode->dsi_mode_flags & DSI_MODE_FLAG_DMS) {
+ 		if (display->is_cont_splash_enabled) {
+ 			pr_err("DMS is not supposed to be set on first frame\n");
+-			return -EINVAL;
++			rc = -EINVAL;
++			goto error;
+ 		}
+ 		/* update dsi ctrl for new mode */
+ 		rc = dsi_display_pre_switch(display);

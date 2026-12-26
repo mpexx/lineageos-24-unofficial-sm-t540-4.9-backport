@@ -1,0 +1,25 @@
+--- a/libs/renderengine/skia/SkiaGLRenderEngine.cpp
++++ b/libs/renderengine/skia/SkiaGLRenderEngine.cpp
+@@ -33,6 +33,7 @@
+ #include <cmath>
+ #include <cstdint>
+ #include <memory>
++#include <string_view>
+ #include <numeric>
+ 
+ #include <common/Panopticon.h>
+@@ -193,6 +194,14 @@
+     LOG_ALWAYS_FATAL_IF(!success, "can't make placeholder pbuffer current");
+     extensions.initWithGLStrings(glGetString(GL_VENDOR), glGetString(GL_RENDERER),
+                                  glGetString(GL_VERSION), glGetString(GL_EXTENSIONS));
++    // SM-T540 development diagnostic. Only log fixed renderer categories.
++    const auto* glName = reinterpret_cast<const char*>(glGetString(GL_RENDERER));
++    const std::string_view rendererName(glName ? glName : "");
++    const bool nativeAdreno = rendererName.find("Adreno") != std::string_view::npos &&
++            rendererName.find("615") != std::string_view::npos &&
++            rendererName.find("ANGLE") == std::string_view::npos;
++    __android_log_print(ANDROID_LOG_INFO, "T540GL", "%s",
++                        nativeAdreno ? "egl_adreno615" : "egl_other");
+ 
+     EGLSurface protectedPlaceholder = EGL_NO_SURFACE;
+     if (protectedContext != EGL_NO_CONTEXT && !extensions.hasSurfacelessContext()) {

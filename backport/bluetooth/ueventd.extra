@@ -1,0 +1,2 @@
+/dev/ttyHS0 0660 bluetooth bluetooth
+/dev/btpower 0660 bluetooth bluetooth

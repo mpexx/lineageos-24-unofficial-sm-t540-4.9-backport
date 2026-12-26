@@ -1,0 +1,22 @@
+--- a/drm/DrmConnector.cpp
++++ b/drm/DrmConnector.cpp
+@@ -74,6 +74,19 @@ auto DrmConnector::CreateInstance(DrmDevice &dev, uint32_t connector_id,
+   auto c = std::unique_ptr<DrmConnector>(
+       new DrmConnector(std::move(conn), &dev, index));
+ 
++  // SDM670 downstream 4.9 registers the SDE writeback engine as an
++  // always-connected Virtual display with private output properties.
++  // It cannot drive a panel. Keep vkms and native WRITEBACK unchanged.
++  if (c->connector_->connector_type == DRM_MODE_CONNECTOR_VIRTUAL &&
++      dev.GetName() == "msm_drm") {
++    DrmProperty output_fb;
++    DrmProperty dst_width;
++    if (c->GetOptionalConnectorProperty("FB_ID", &output_fb) &&
++        c->GetOptionalConnectorProperty("DST_W", &dst_width)) {
++      ALOGI("Skipping legacy SDE writeback connector");
++      return {};
++    }
++  }
+   if (!c->Init()) {
+     ALOGE("Failed to initialize connector %d", connector_id);
+     return {};

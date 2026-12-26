@@ -1,0 +1,3 @@
+# KGSL is opened directly by EGL clients. SELinux still mediates both nodes.
+/dev/kgsl-3d0    0666   system   system
+/dev/ion         0664   system   system

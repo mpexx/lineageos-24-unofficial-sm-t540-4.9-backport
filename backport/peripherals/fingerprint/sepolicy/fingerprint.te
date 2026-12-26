@@ -1,0 +1,49 @@
+# Only for the hardware authentication profile.
+type vendor_t540_goodix_device, dev_type;
+type vendor_t540_biometrics_file, file_type, data_file_type;
+type vendor_t540_fp_sysfs, fs_type, sysfs_type;
+allow hal_fingerprint_default vendor_t540_goodix_device:chr_file rw_file_perms;
+allow hal_fingerprint_default tee_device:chr_file rw_file_perms;
+allow hal_fingerprint_default vendor_t540_fp_sysfs:dir r_dir_perms;
+allow hal_fingerprint_default vendor_t540_fp_sysfs:file r_file_perms;
+allow hal_fingerprint_default vendor_t540_biometrics_file:dir create_dir_perms;
+allow hal_fingerprint_default vendor_t540_biometrics_file:file create_file_perms;
+allow hal_fingerprint_default vendor_t540_radio_fw:dir r_dir_perms;
+allow hal_fingerprint_default vendor_t540_radio_fw:file r_file_perms;
+
+# S5e Gatekeeper persists its retry state through the secure service.
+allow tee gatekeeper_vendor_data_file:dir rw_dir_perms;
+allow tee gatekeeper_vendor_data_file:file create_file_perms;
+allow hal_keymaster_default tee_device:chr_file rw_file_perms;
+allow hal_gatekeeper_default tee_device:chr_file rw_file_perms;
+allow tee vendor_t540_radio_fw:dir r_dir_perms;
+allow tee vendor_t540_radio_fw:file r_file_perms;
+hwbinder_use(tee)
+vndbinder_use(tee)
+allow hal_gatekeeper_default vendor_t540_radio_fw:dir r_dir_perms;
+allow hal_gatekeeper_default vendor_t540_radio_fw:file r_file_perms;
+allow hal_keymaster_default vendor_t540_radio_fw:dir r_dir_perms;
+allow hal_keymaster_default vendor_t540_radio_fw:file r_file_perms;
+allow { tee hal_keymaster_default hal_gatekeeper_default hal_fingerprint_default } ion_device:chr_file rw_file_perms;
+vendor_internal_prop(vendor_t540_qsee_prop)
+set_prop(tee, vendor_t540_qsee_prop)
+
+# system34 boot audit and CAF legacy/vendor/common/qseecomd.te.
+allow vendor_init tee_device:chr_file getattr;
+get_prop(tee, hwservicemanager_prop)
+allow tee block_device:dir search;
+type vendor_t540_rpmb_device, dev_type;
+allow tee vendor_t540_rpmb_device:blk_file { getattr open read write ioctl };
+allowxperm tee vendor_t540_rpmb_device:blk_file ioctl { MMC_IOC_CMD };
+
+# system34b audit. The Goodix events arrive over a private netlink socket.
+allow hal_fingerprint_default self:netlink_socket create_socket_perms_no_ioctl;
+allow tee block_device:dir getattr;
+type vendor_t540_ssd_device, dev_type;
+allow tee vendor_t540_ssd_device:blk_file { getattr open read write ioctl };
+type vendor_t540_qsee_hwservice, hwservice_manager_type, protected_hwservice;
+add_hwservice(tee, vendor_t540_qsee_hwservice)
+# Qualcomm listener drops root privileges after SSD and RPMB initialization.
+allow tee self:capability { setgid setuid };
+allow tee sysfs_wake_lock:file rw_file_perms;
+allow tee self:global_capability2_class_set block_suspend;

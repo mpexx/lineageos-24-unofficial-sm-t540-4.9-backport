@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: Apache-2.0
+# Disposable QEMU system image only. No command input or network access.
+on property:ro.boot.vm_console=1 && property:init.svc.logd=running
+    start t540_vm_logcat
+
+service t540_vm_logcat /system/bin/sh -c "exec /system/bin/logcat -b crash -b main -b system -v threadtime AndroidRuntime:E DEBUG:F libc:F Watchdog:W ActivityManager:W Zygote:I SystemServer:W HWUI:E BluetoothManagerService:E *:S </dev/null"
+    disabled
+    oneshot
+    console
+    user shell
+    group shell log
+    seclabel u:r:shell:s0

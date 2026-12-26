@@ -1,0 +1,16 @@
+# Preserve the tested private KeyMint/Gatekeeper path.
+hal_client_domain(keystore, hal_gatekeeper)
+
+# Qualcomm HIDL Composer, DisplayConfig and the O_MR1 mapper.
+hal_client_domain(hal_graphics_composer_default, hal_graphics_allocator)
+allow hal_graphics_composer_default gpu_device:chr_file rw_file_perms;
+allow hal_graphics_allocator_default gpu_device:chr_file rw_file_perms;
+allow hal_graphics_composer_default self:netlink_kobject_uevent_socket { create bind read getopt setopt };
+# HWCSession::Init registers and immediately resolves this service on
+# /dev/vndbinder before probing the primary display.
+type vendor_t540_qdisplay_service, vndservice_manager_type;
+vndbinder_use(hal_graphics_composer_default)
+allow hal_graphics_composer_default vendor_t540_qdisplay_service:service_manager { add find };
+type vendor_t540_displayconfig_hwservice, hwservice_manager_type, protected_hwservice;
+add_hwservice(hal_graphics_composer_default, vendor_t540_displayconfig_hwservice)
+allow hal_graphics_composer_client vendor_t540_displayconfig_hwservice:hwservice_manager find;

@@ -1,0 +1,2 @@
+vendor.sys.listeners.registered u:object_r:vendor_t540_qsee_prop:s0 exact string
+vendor.sys.qseecomd.enable u:object_r:vendor_t540_qsee_prop:s0 exact string

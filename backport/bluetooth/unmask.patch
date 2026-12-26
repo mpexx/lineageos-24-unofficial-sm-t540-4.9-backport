@@ -1,0 +1,7 @@
+diff --git a/lineage_gtactivexlwifi_dev.mk b/lineage_gtactivexlwifi_dev.mk
+--- a/lineage_gtactivexlwifi_dev.mk
++++ b/lineage_gtactivexlwifi_dev.mk
+@@ -20,3 +20 @@
+-# tablet_core_hardware.xml advertises Bluetooth even without an HCI HAL.
+-PRODUCT_COPY_FILES += device/samsung/gtactivexlwifi/tablet/dev/unavailable.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/gtactivexlwifi-dev.xml
+ ifeq ($(T540_VM_LOGCAT),1)

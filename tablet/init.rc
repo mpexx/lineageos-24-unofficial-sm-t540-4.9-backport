@@ -1,0 +1,8 @@
+on early-fs
+    start vold
+
+on fs
+    mount_all --early
+
+on late-fs
+    mount_all --late

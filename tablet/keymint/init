@@ -1,0 +1,24 @@
+#!/bin/busybox sh
+set -e
+/bin/busybox mount -t devtmpfs devtmpfs /dev
+/bin/busybox mount -t proc proc /proc
+/bin/busybox mount -t sysfs sys /sys
+/bin/busybox mount -t selinuxfs selinuxfs /sys/fs/selinux
+test "$(/bin/busybox cat /sys/fs/selinux/enforce)" = 1
+/system/bin/linker64 --list /vendor/bin/qseecomd
+/vendor/bin/load libQSEEComAPI.so QSEECom_register_listener
+/vendor/bin/load libdrmfs.so fs_start
+/vendor/bin/load librpmb.so rpmb_init
+/system/bin/linker64 --list /vendor/bin/hw/android.hardware.keymaster@4.0-service
+/system/bin/linker64 --list /vendor/bin/hw/android.hardware.gatekeeper@1.0-service
+/vendor/bin/load libskeymaster4device.so _ZN10skeymaster22CreateSKeymasterDeviceEN7android8hardware9keymaster4V4_013SecurityLevelE
+/vendor/bin/load gatekeeper.mdfpp.so HMI
+/vendor/bin/load android.hardware.gatekeeper@1.0-impl.so HIDL_FETCH_IGatekeeper
+/system/bin/load libkm_compat_service.so addKeyMintDeviceService
+echo 'T540 ARM64 LINK PASS'
+# Separate read test. Android fs_mgr and SELinux policy are tested in test-disk.sh.
+/bin/busybox mount -t vfat -o ro,nosuid,nodev,noexec,shortname=lower,uid=0,gid=1000,dmask=227,fmask=337 /dev/vda /vendor/firmware_mnt
+/bin/busybox grep '^/dev/vda /vendor/firmware_mnt vfat ro,' /proc/mounts
+/bin/busybox sha256sum -c /firmware.sha256
+echo 'T540 FIRMWARE READ PASS'
+/bin/busybox poweroff -f

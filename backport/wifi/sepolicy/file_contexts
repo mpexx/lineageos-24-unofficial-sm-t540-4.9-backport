@@ -1,0 +1,24 @@
+/vendor/bin/cnss-daemon       u:object_r:vendor_t540_cnss_exec:s0
+/vendor/bin/irsc_util         u:object_r:vendor_t540_irsc_exec:s0
+/vendor/bin/pd-mapper         u:object_r:vendor_t540_pd_exec:s0
+/vendor/bin/pm-service        u:object_r:vendor_t540_pm_exec:s0
+/vendor/bin/pm-proxy          u:object_r:vendor_t540_proxy_exec:s0
+/vendor/bin/rmt_storage       u:object_r:vendor_t540_rmt_exec:s0
+/vendor/bin/tftp_server       u:object_r:vendor_t540_tftp_exec:s0
+
+/vendor/firmware_mnt(/.*)?    u:object_r:vendor_t540_radio_fw:s0
+/vendor/firmware-modem(/.*)?  u:object_r:vendor_t540_radio_fw:s0
+/vendor/firmware/wlanmdsp\.mbn u:object_r:vendor_t540_wifi_fw:s0
+/vendor/firmware/wlan(/.*)?   u:object_r:vendor_t540_wifi_fw:s0
+/dev/block/by-name/(apnhlos|modem) u:object_r:vendor_t540_radio_block:s0
+/dev/block/by-name/modemst[12] u:object_r:vendor_t540_modemst_block:s0
+/dev/subsys_modem             u:object_r:vendor_t540_modem_device:s0
+/dev/uio0                     u:object_r:vendor_t540_rmt_uio:s0
+/dev/wlan                     u:object_r:vendor_t540_wlan_device:s0
+/dev/wcnss_(ctrl|wlan)        u:object_r:vendor_t540_wcnss_device:s0
+/dev/socket/wifihal(/.*)?     u:object_r:vendor_t540_wifi_socket:s0
+/data/vendor/rfs(/.*)?        u:object_r:vendor_t540_rfs_data:s0
+/data/vendor/hlos_rfs(/.*)?   u:object_r:vendor_t540_rfs_data:s0
+/data/vendor/wifi             u:object_r:vendor_t540_cnss_data:s0
+/data/vendor/wifi/sockets(/.*)? u:object_r:vendor_t540_cnss_data:s0
+/data/vendor/wifi/(wlfw_cal_[0-9]+|iotap_ps|qdss_trace(_config)?)\.bin u:object_r:vendor_t540_cnss_data:s0

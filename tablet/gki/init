@@ -1,0 +1,232 @@
+#!/bin/busybox sh
+# First GKI hardware test. No physical block nodes or persistent storage mounts.
+export PATH=/bin
+/bin/busybox --install -s /bin
+# Keep PID 1 alive even if a diagnostic step or the USB helper exits.
+vm=0
+hold() {
+    trap - EXIT
+    set +e
+    if test "$vm" = 1; then
+        echo 'T540 GKI RAM FAIL'
+        /bin/busybox poweroff -f
+    fi
+    echo "Diagnosis stopped at $stage, rc=$1" >/sys/module/screen/parameters/line 2>/dev/null
+    while :; do /bin/busybox sleep 60; done
+}
+stage=mounts
+trap 'hold $?' EXIT
+set -e
+mount -t proc -o ro,nosuid,nodev,noexec proc /proc
+mount -t sysfs -o nosuid,nodev,noexec sysfs /sys
+insmod /screen.ko || :
+progress() {
+    if test -w /sys/module/screen/parameters/line && test "$vm" = 0; then
+        echo "$*" >/sys/module/screen/parameters/line || :
+    fi
+}
+mount -t selinuxfs selinuxfs /sys/fs/selinux
+test "$(cat /sys/fs/selinux/enforce)" = 1
+test "$(uname -r)" = "6.18.16-android17-1-gb61cd7ae4209-ab15097451-4k"
+dt=/sys/firmware/devicetree/base
+vm=0
+if grep -aq linux,dummy-virt "$dt/compatible"; then
+    vm=1
+else
+    grep -aq samsung,gtactivexlwifi "$dt/compatible"
+    if test -f /backup; then grep -aq okay "$dt/soc@0/mmc@7c4000/status"; else grep -aq disabled "$dt/soc@0/mmc@7c4000/status"; fi
+fi
+stage=modules
+count=0
+failure=none
+while read -r ko; do
+    name=$(echo "${ko%.ko}" | tr - _)
+    if test $((count % 4)) = 0; then progress "$count $name"; fi
+    if insmod "/$ko" && grep -q "^$name " /proc/modules; then
+        count=$((count+1))
+    else
+        failure=$name
+        progress "ERROR $name"
+    fi
+done </modules.load
+node() {
+    test -r "$1/dev" || return 1
+    num=$(cat "$1/dev")
+    mknod -m 0600 "/dev/${1##*/}" c "${num%:*}" "${num#*:}"
+}
+if test "$vm" = 0; then
+    progress "Loaded $count modules, last failure $failure"
+    sleep 10
+    for path in /sys/class/i2c-dev/i2c-*; do node "$path" || :; done
+    timeout 4 sh /muic-route || failure=muic
+fi
+progress "MUIC completed $failure"
+stage=passive
+profile=passive
+if test -x /once; then
+    profile=once
+    test -x /vendor/bin/t540-keymaster-check
+    test -f /lib/firmware/skeymast.mdt
+else
+    test ! -e /vendor/bin/t540-keymaster-check
+    test ! -e /lib/firmware/skeymast.mdt
+fi
+test ! -e /km-used
+test ! -e /dev/tee0
+test ! -e /dev/teepriv0
+tee=absent
+if test "$vm" = 0; then
+    if test -r /sys/class/tee/tee0/dev && test -r /sys/class/tee/teepriv0/dev; then
+        tee=present
+    fi
+    progress "TEE $tee - $profile, idle"
+    for dev in /sys/bus/platform/devices/a600000.usb /sys/bus/platform/devices/a6f8800.usb; do
+        if test -w "$dev/power/control"; then echo on >"$dev/power/control" || :; fi
+    done
+    if test -L /sys/bus/platform/devices/a600000.usb/iommu_group; then
+        progress "USB IOMMU group $(readlink /sys/bus/platform/devices/a600000.usb/iommu_group)"
+    else
+        progress "USB IOMMU group missing"
+    fi
+fi
+# Only fixed categories leave the tablet. Never copy or unlink pstore data.
+classify() {
+    kind=other
+    if grep -aiq 'CFI failure' "$1"; then kind=cfi
+    elif grep -aiq 'SError' "$1"; then kind=serror
+    elif grep -aiq 'Unable to handle kernel' "$1"; then kind=fault
+    elif grep -aiq 'watchdog' "$1"; then kind=watchdog
+    elif grep -aiq 'Kernel panic' "$1"; then kind=panic
+    elif grep -aiq 'Oops:' "$1"; then kind=oops
+    fi
+    tag=unknown
+    for part in qseecom qcom_scm qcom_tzmem tee_shm tee_ioctl mdt_load arm_smmu dwc3; do
+        if grep -aiqE "(pc |lr |]  +).*\b[a-zA-Z0-9_]*$part" "$1"; then
+            tag=$part
+            break
+        fi
+    done
+    release=other
+    if grep -aq '6.18.16-android17-1-gb61cd7ae4209' "$1"; then release=gki; fi
+    echo "$release-$kind-$tag"
+}
+crash=
+if test "$profile" = passive; then
+    crash=-ps-unavailable
+    mkdir -p /pstore
+    if mount -t pstore -o ro,nosuid,nodev,noexec pstore /pstore; then
+        crash=-ps-none
+        for slot in 0 1; do
+            record=/pstore/dmesg-ramoops-$slot
+            test -r "$record" || continue
+            if test "$crash" = -ps-none; then crash=-ps; fi
+            crash="$crash-$slot-$(classify "$record")"
+        done
+        umount /pstore || :
+    fi
+    progress "RAM crash check $crash"
+    if test "$vm" = 1; then
+        printf '%s\n' '6.18.16-android17-1-gb61cd7ae4209 CFI failure' 'pc : qcom_scm_call+0x00' >/sample
+        test "$(classify /sample)" = gki-cfi-qcom_scm
+        echo 'T540 CLASSIFIER PASS'
+    fi
+fi
+stage=usb
+mount -t configfs none /sys/kernel/config
+cd /sys/kernel/config/usb_gadget
+mkdir t540
+cd t540
+echo 0x1d6b >idVendor
+echo 0x0104 >idProduct
+mkdir strings/0x409 functions/acm.usb0 configs/c.1
+ln -s functions/acm.usb0 configs/c.1/
+test "$(cat functions/acm.usb0/port_num)" = 0
+node /sys/class/tty/ttyGS0
+test -c /dev/ttyGS0
+start_control() {
+    /usb-control </dev/null >/dev/null 2>&1 &
+    control=$!
+}
+retries=0
+rc=none
+monitor() {
+    if test -n "$control" && ! test -d "/proc/$control"; then
+        rc=0
+        wait "$control" || rc=$?
+        progress "USB control exited rc=$rc"
+        control=
+        if test "$retries" -lt 3; then
+            retries=$((retries+1))
+            progress "USB control restart $retries"
+            start_control
+        fi
+    fi
+    read -r up rest </proc/uptime
+    progress "Uptime ${up%%.*}s - $profile USB pid ${control:-offline} last rc=$rc"
+}
+if test "$vm" = 1; then
+    test "$count" = 44 && test "$failure" = none || exit 1
+    start_control
+    sleep 1
+    test "$(cat /proc/$control/comm)" = usb-control
+    kill -TERM "$control"
+    sleep 1
+    monitor
+    sleep 1
+    test "$rc" = 143
+    test "$retries" = 1
+    test "$(cat /proc/$control/comm)" = usb-control
+    echo 'T540 USB CONTROL RESTART PASS'
+    if test "$profile" = once; then
+        test ! -e /km-used
+        /usb-control --vm-check
+        test -d /km-used
+        test ! -e /dev/tee0
+        test -c /dev/ttyGS0
+    else
+        echo 'T540 PASSIVE NO CLIENT'
+    fi
+    echo 'T540 GKI RAM PASS'
+    trap - EXIT
+    poweroff -f
+fi
+if test -f /backup; then . /backup; fi
+scm=absent
+if dmesg | grep -q 'qseecom: found qseecom with version 0x1400000'; then scm=found; fi
+pon=absent
+if test -L /sys/bus/platform/devices/*pon*/driver; then pon=bound; fi
+echo "T540-GKI618-mod$count-$failure-scm$scm-pon$pon-$profile-$tee-musl$crash" >strings/0x409/product
+progress "USB ready SCM $scm PON $pon"
+dmesg | grep -iE 'WARNING:|fault|qusb|dwc3|a600000|smmu.*failed|qseecom: no listener' | tail -22 | while read -r msg; do progress "$msg"; done
+for i in $(seq 1 40); do
+    set -- /sys/class/udc/*
+    if test "$#" = 1 && test -e "$1"; then
+        echo "${1##*/}" >UDC && break
+    fi
+    sleep 1
+done
+progress "UDC $(cat UDC)"
+stage=control
+for attempt in 1 2 3; do
+    sleep 6
+    udc=$(cat UDC)
+    test "$udc" = a600000.usb || break
+    state=$(cat /sys/class/udc/"$udc"/state)
+    progress "USB $state $(cat /sys/class/udc/"$udc"/current_speed)"
+    test "$state" != configured || break
+    grep -iE 'dwc3|a600000.usb' /proc/interrupts | while read -r msg; do progress "$msg"; done
+    dmesg | grep -iE 'fault|dwc3|a600000|smmu.*failed' | tail -4 | while read -r msg; do progress "$msg"; done
+    if test "$attempt" = 1; then
+        echo "" >UDC
+        sleep 1
+        echo "$udc" >UDC
+    fi
+done
+start_control
+stage=idle
+progress "USB monitor active"
+sleep 2
+while :; do
+    monitor
+    sleep 15
+done

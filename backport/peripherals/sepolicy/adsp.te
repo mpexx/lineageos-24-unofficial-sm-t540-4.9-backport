@@ -1,0 +1,2 @@
+type vendor_t540_boot_adsp, fs_type, sysfs_type;
+allow vendor_init vendor_t540_boot_adsp:file { open write getattr };

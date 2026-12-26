@@ -1,0 +1,3 @@
+# QEMU virtio-gpu in 2D mode requires CREATE_DUMB on card0. Skip the
+# render node so minigbm uses its existing card-node fallback.
+/dev/dri/renderD128 0600 root root

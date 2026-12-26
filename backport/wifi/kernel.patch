@@ -1,0 +1,59 @@
+--- a/drivers/base/firmware_class.c
++++ b/drivers/base/firmware_class.c
+@@ -299,7 +299,10 @@
+ 	"/lib/firmware/" UTS_RELEASE,
+ 	"/lib/firmware",
+ 	"/firmware/image",
+-	"/firmware-modem/image"
++	"/firmware-modem/image",
++	"/vendor/firmware",
++	"/vendor/firmware_mnt/image",
++	"/vendor/firmware-modem/image"
+ };
+ 
+ /*
+--- a/drivers/soc/qcom/icnss.c
++++ b/drivers/soc/qcom/icnss.c
+@@ -2829,6 +2829,8 @@
+ 		}
+ 
+ 		penv->stats.events[event->type].processed++;
++		pr_info("T540WIFI icnss %s ret=%d\n",
++			icnss_driver_event_to_str(event->type), ret);
+ 
+ 		icnss_pr_dbg("Event Processed: %s%s(%d), ret: %d, state: 0x%lx\n",
+ 			     icnss_driver_event_to_str(event->type),
+@@ -5273,6 +5275,7 @@
+ 	init_completion(&priv->unblock_shutdown);
+ 
+ 	icnss_pr_info("Platform driver probed successfully\n");
++	pr_info("T540WIFI icnss probed\n");
+ 
+ 	return 0;
+ 
+--- a/drivers/staging/qcacld-3.0/core/hdd/src/wlan_hdd_main.c
++++ b/drivers/staging/qcacld-3.0/core/hdd/src/wlan_hdd_main.c
+@@ -16709,10 +16709,14 @@
+ 		return -EALREADY;
+ 	}
+ 
+-	if (hdd_driver_load())
++	pr_info("T540WIFI qcacld load requested\n");
++	if (hdd_driver_load()) {
++		pr_info("T540WIFI qcacld load failed\n");
+ 		return -EIO;
++	}
+ 
+ 	wlan_loader->loaded_state = MODULE_INITIALIZED;
++	pr_info("T540WIFI qcacld loaded\n");
+ 
+ 	return count;
+ }
+@@ -16832,6 +16836,7 @@
+ 	int ret = -EINVAL;
+ 
+ 	ret = wlan_init_sysfs();
++	pr_info("T540WIFI boot_wlan sysfs ret=%d\n", ret);
+ 	if (ret)
+ 		hdd_err("Failed to create sysfs entry");
+ 

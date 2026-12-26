@@ -1,0 +1,123 @@
+#!/bin/busybox sh
+# USB status and fixed restart requests only. No shell or storage mounts.
+export PATH=/bin
+/bin/busybox --install -s /bin
+mount -t devtmpfs devtmpfs /dev
+mount -t proc -o ro,nosuid,nodev,noexec proc /proc
+mount -t sysfs -o ro,nosuid,nodev,noexec sysfs /sys
+mount -t selinuxfs selinuxfs /sys/fs/selinux
+test "$(cat /sys/fs/selinux/enforce)" = 1 || exit 1
+case "$(uname -r)" in 6.18.39-gtactivexlwifi*) ;; *) exit 1 ;; esac
+vm=0
+if grep -aq 'linux,dummy-virt' /sys/firmware/devicetree/base/compatible; then
+    vm=1
+else
+    grep -aq 'samsung,gtactivexlwifi' /sys/firmware/devicetree/base/compatible || exit 1
+    echo "ACK 6.18 RAM init reached"
+    dmesg | grep -iE "qtee|qseecom|qcom_scm|dwc3|qusb" | tail -10
+    sleep 8
+    timeout 4 sh /muic-route
+fi
+version=$(dmesg | sed -n 's/^.*qseecom: found qseecom with version \(0x[0-9a-f]*\)$/\1/p' | head -1)
+state=unknown
+if dmesg | grep -q 'qseecom: untested machine, skipping'; then state=skipped; fi
+if test -e /sys/bus/platform/devices/qcom_qseecom; then state=registered; fi
+if test -c /dev/qseecom; then state=chardev; fi
+lookup=skipped
+if [ "$vm" = 1 ] || { [ "$version" = 0x1400000 ] && [ "$state" = skipped ]; }; then
+    lookup=error
+    if test -f /sessions.ko; then
+        echo 'T540 checking TEE session lifetime'
+        if sha256sum -c /ram.sha256 && timeout 8 insmod /sessions.ko; then
+            if test -x /vendor/bin/t540-keymaster-check; then
+                if test -e /system/lib64/libt540_km_check.so &&
+                    ! /vendor/bin/load libt540_km_check.so t540_keymint_check >/dev/null; then
+                    lookup=linkfail
+                elif /system/bin/t540-build-properties; then
+                    lookup=$(timeout 25 /vendor/bin/t540-keymaster-check)
+                    case $? in
+                        139) lookup=segfault ;;
+                        134) lookup=aborted ;;
+                        137|143) lookup=timeout ;;
+                    esac
+                    listener=$(dmesg | sed -n 's/.*qseecom: no listener \([0-9]*\) registered.*/\1/p' | head -1)
+                    if test -n "$listener"; then lookup="$lookup-listener$listener"; fi
+                else
+                    lookup="properties$?"
+                fi
+            elif test -x /vendor/bin/entropy; then
+                lookup=$(timeout 20 /vendor/bin/entropy)
+                case $? in
+                    139) lookup=segfault ;;
+                    134) lookup=aborted ;;
+                    137|143) lookup=timeout ;;
+                esac
+                listener=$(dmesg | sed -n 's/.*qseecom: no listener \([0-9]*\) registered.*/\1/p' | head -1)
+                if test -n "$listener"; then lookup="$lookup-listener$listener"; fi
+            elif test -x /vendor/bin/probe; then
+                lookup=$(timeout 20 /vendor/bin/probe)
+                case $? in
+                    139) lookup=segfault ;;
+                    134) lookup=aborted ;;
+                    137|143) lookup=timeout ;;
+                esac
+            else
+                lookup=$(timeout 20 /session)
+            fi
+        fi
+    elif test -f /lifecycle.ko; then
+        echo 'T540 checking CWJ1 skeymast lifecycle'
+        if timeout 20 /bin/busybox insmod /lifecycle.ko; then
+            lookup=$(dmesg | sed -n 's/^.*T540 skeymast lifecycle: \([a-z]*\)$/\1/p' | tail -1)
+        fi
+    elif timeout 8 /bin/busybox insmod /residency.ko; then
+        lookup=$(dmesg | sed -n 's/^.*T540 skeymast lookup: \([a-z]*\)$/\1/p' | tail -1)
+    fi
+fi
+qtee=module-error
+if timeout 10 /bin/busybox insmod /qcomtee.ko; then
+    qtee=$(timeout 5 /tee-version)
+    if [ "$qtee" = no-qtee ] && [ -d /sys/bus/platform/devices/qcomtee ]; then
+        qtee=unbound
+    fi
+fi
+fw=$(dmesg | sed -n 's/^.*QTEE version \([0-9.]*\)$/\1/p' | head -1)
+status="T540-ACK618-QSEE-${version:-unreported}-$state-${qtee:-timeout}-${fw:-na}-km-${lookup:-error}"
+echo "$status"
+set -e
+mount -t configfs none /sys/kernel/config
+cd /sys/kernel/config/usb_gadget
+mkdir t540
+cd t540
+echo 0x1d6b >idVendor
+echo 0x0104 >idProduct
+mkdir strings/0x409 functions/acm.usb0 configs/c.1
+echo "$status" >strings/0x409/product
+ln -s functions/acm.usb0 configs/c.1/
+test -e functions/acm.usb0/port_num
+if test "$vm" = 1; then
+    expected=skipped
+    if test -f /lifecycle.ko; then expected=assembled; fi
+    if test -f /sessions.ko; then expected=offline; fi
+    if test -x /vendor/bin/probe; then expected=factoryoffline; fi
+    if test -x /vendor/bin/entropy; then expected=rngoffline; fi
+    if test -x /vendor/bin/t540-keymaster-check; then expected=haloffline; fi
+    test "$(cat strings/0x409/product)" = "T540-ACK618-QSEE-unreported-unknown-no-qtee-na-km-$expected"
+    echo 'T540 QSEE RAM TEST PASS'
+    poweroff -f
+fi
+set +e
+for i in $(seq 1 40); do
+    set -- /sys/class/udc/*
+    if test "$#" = 1 && test -e "$1"; then
+        echo "${1##*/}" >UDC && break
+    fi
+    sleep 1
+done
+if test -x /usb-control; then /usb-control & fi
+while :; do
+    printf "\033[5;1H%s\n" "$status"
+    cat /sys/class/udc/*/state
+    dmesg | grep -iE "qtee|qseecom|qcom_scm|dwc3|qusb|deferred probe pending" | tail -14
+    sleep 5
+done

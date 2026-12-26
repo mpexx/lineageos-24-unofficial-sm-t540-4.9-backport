@@ -1,0 +1,73 @@
+# Diagnostic image: never power up the MPSS simply by entering Android.
+on boot
+    setprop vendor.t540.radio.state idle
+
+on property:debug.t540.radio.request=once && property:vendor.t540.radio.state=idle
+    setprop vendor.t540.radio.state checking
+    setprop vendor.t540.radio.live 1
+    start vendor.t540_watch
+
+on property:vendor.t540.radio.guarded=1 && property:vendor.t540.radio.state=checking
+    setprop vendor.t540.radio.state preparing
+    exec_start irsc_util
+    start vendor.pd_mapper
+    start vendor.tftp_server
+    start vendor.rmt_storage
+
+on property:vendor.t540.rmt.ready=1 && property:vendor.t540.radio.state=preparing && property:init.svc.vendor.t540_watch=running && property:init.svc.vendor.pd_mapper=running && property:init.svc.vendor.tftp_server=running
+    setprop vendor.t540.radio.state starting
+    start vendor.per_mgr
+
+on property:init.svc.vendor.per_mgr=running && property:vendor.t540.radio.state=starting && property:vendor.t540.rmt.ready=1 && property:init.svc.vendor.t540_watch=running
+    setprop vendor.t540.radio.state testing
+    start vendor.per_proxy
+    start cnss-daemon
+    write /sys/kernel/boot_wlan/boot_wlan 1
+
+on property:debug.t540.radio.request=stop
+    trigger t540-radio-stop
+
+on property:init.svc.vendor.t540_watch=stopped
+    trigger t540-radio-stop
+
+on property:init.svc.vendor.rmt_storage=stopped
+    setprop vendor.t540.rmt.ready 0
+    trigger t540-radio-stop
+
+on property:init.svc.vendor.tftp_server=stopped
+    trigger t540-radio-stop
+
+on property:init.svc.vendor.pd_mapper=stopped
+    trigger t540-radio-stop
+
+on property:sys.shutdown.requested=*
+    trigger t540-radio-stop
+
+# Stopping an already stopped service can publish another stopped event.
+# Clear the latch first so those notifications cannot start a stop loop.
+on t540-radio-stop && property:vendor.t540.radio.live=1
+    setprop vendor.t540.radio.live 0
+    setprop vendor.t540.radio.state stopped
+    stop cnss-daemon
+    stop vendor.per_proxy
+    stop vendor.per_mgr
+    stop vendor.t540_watch
+    stop vendor.rmt_storage
+    stop vendor.tftp_server
+    stop vendor.pd_mapper
+
+service vendor.rmt_storage /vendor/bin/t540-rmtfs
+    class core
+    user root
+    group system
+    capabilities NET_BIND_SERVICE SETUID SETGID
+    disabled
+    oneshot
+
+service vendor.t540_watch /vendor/bin/t540-radio-watch
+    class core
+    user system
+    group system
+    timeout_period 120
+    disabled
+    oneshot

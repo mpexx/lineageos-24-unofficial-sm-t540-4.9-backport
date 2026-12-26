@@ -1,0 +1,4 @@
+vendor.t540.radio.guarded u:object_r:vendor_t540_guard_prop:s0 exact bool
+vendor.t540.radio.live u:object_r:vendor_t540_state_prop:s0 exact bool
+vendor.t540.radio.state u:object_r:vendor_t540_state_prop:s0 exact enum idle checking preparing starting testing stopped
+vendor.t540.rmt.ready u:object_r:vendor_t540_rmt_prop:s0 exact bool

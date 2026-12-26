@@ -1,0 +1,7 @@
+# Development probe: only after Android has booted, once per reboot.
+on boot
+    setprop vendor.t540.adsp.probe idle
+
+on property:debug.t540.adsp.request=once && property:sys.boot_completed=1 && property:vendor.t540.adsp.probe=idle
+    setprop vendor.t540.adsp.probe requested
+    write /sys/kernel/boot_adsp/boot 1

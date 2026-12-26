@@ -1,0 +1,13 @@
+on init
+    write /sys/class/udc/a600000.dwc3/device/../mode peripheral
+    setprop sys.usb.controller a600000.dwc3
+    setprop sys.usb.configfs 1
+
+on early-fs
+    start vold
+
+on fs
+    mount_all --early
+
+on late-fs
+    mount_all --late

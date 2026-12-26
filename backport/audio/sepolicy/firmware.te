@@ -1,0 +1,3 @@
+# The built-in codec requests its HALO protection firmware from a kernel worker.
+type vendor_t540_amp_fw, file_type, vendor_file_type;
+allow kernel vendor_t540_amp_fw:file r_file_perms;

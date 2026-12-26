@@ -1,0 +1,113 @@
+--- a/BoardConfig.mk
++++ b/BoardConfig.mk
+@@ -3,7 +3,8 @@
+ TARGET_ARCH_VARIANT := armv8-a
+ TARGET_CPU_ABI := arm64-v8a
+ TARGET_CPU_VARIANT := generic
+-TARGET_BOARD_PLATFORM := sdm670
++TARGET_BOARD_PLATFORM := sdm710
++TARGET_BOARD_PLATFORM_GPU := qcom-adreno615
+ TARGET_BOOTLOADER_BOARD_NAME := sdm710
+ TARGET_NO_BOOTLOADER := true
+ TARGET_NO_RADIOIMAGE := true
+@@ -45,7 +46,9 @@
+ BOARD_AVB_VENDOR_ADD_HASHTREE_FOOTER_ARGS += --hash_algorithm sha256
+ BOARD_AVB_PRODUCT_ADD_HASHTREE_FOOTER_ARGS += --hash_algorithm sha256
+ endif
+-DEVICE_MANIFEST_FILE := $(DEVICE_PATH)/manifest.xml
++DEVICE_MANIFEST_FILE := $(DEVICE_PATH)/backport/caf/manifest.xml
++DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE += $(DEVICE_PATH)/backport/caf/matrix.xml
++include device/lineage/sepolicy/libion/sepolicy.mk
+ 
+ BOARD_USES_METADATA_PARTITION := true
+ ifeq ($(TARGET_PRODUCT),lineage_gtactivexlwifi_vm)
+@@ -53,8 +56,7 @@
+ endif
+ ifeq ($(TARGET_PRODUCT),lineage_gtactivexlwifi_dev)
+ VENDOR_SECURITY_PATCH := 2023-10-01
+-BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/tablet/dev/sepolicy
+-BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/vm/sepolicy
++BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/backport/caf/sepolicy
+ endif
+ ifeq ($(TARGET_PRODUCT),lineage_gtactivexlwifi_vm)
+ VENDOR_SECURITY_PATCH := $(PLATFORM_SECURITY_PATCH)
+@@ -78,10 +80,4 @@
+ ifneq ($(filter lineage_gtactivexlwifi_gki lineage_gtactivexlwifi_dev,$(TARGET_PRODUCT)),)
+ # Keep the platform's signed release counter through the r03 packaging step.
+ BOARD_AVB_ROLLBACK_INDEX := $(PLATFORM_SECURITY_PATCH_TIMESTAMP)
+-T540_MODULE_DIR := $(DEVICE_PATH)/work/gki-ram
+-BOARD_VENDOR_RAMDISK_KERNEL_MODULES := $(addprefix $(T540_MODULE_DIR)/,$(shell cat $(T540_MODULE_DIR)/modules.load))
+-ifeq ($(TARGET_PRODUCT),lineage_gtactivexlwifi_dev)
+-BOARD_VENDOR_RAMDISK_KERNEL_MODULES += $(DEVICE_PATH)/work/dev-drm/t540_drm.ko
+ endif
+-BOARD_DO_NOT_STRIP_GENERIC_RAMDISK_MODULES := true
+-endif
+--- a/device.mk
++++ b/device.mk
+@@ -13,29 +13,20 @@
+ T540_FSTAB := tablet/gki/fstab.gtactivexlwifi
+ endif
+ ifeq ($(TARGET_PRODUCT),lineage_gtactivexlwifi_dev)
+-T540_FSTAB := tablet/dev/fstab.gtactivexlwifi
++T540_FSTAB := backport/fstab.qcom
++PRODUCT_PACKAGES_DEBUG += t540-gfxdiag
+ endif
+ ifneq ($(TARGET_PRODUCT),lineage_gtactivexlwifi_vm)
+ PRODUCT_PACKAGES += vendor_firmware_mnt_mountpoint
+-PRODUCT_COPY_FILES += device/samsung/gtactivexlwifi/tablet/init.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/hw/init.gtactivexlwifi.rc
++PRODUCT_COPY_FILES += device/samsung/gtactivexlwifi/backport/init.qcom.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/hw/init.qcom.rc
+ endif
+ PRODUCT_COPY_FILES += \
+-    device/samsung/gtactivexlwifi/$(T540_FSTAB):$(TARGET_COPY_OUT_RAMDISK)/first_stage_ramdisk/fstab.gtactivexlwifi \
+-    device/samsung/gtactivexlwifi/$(T540_FSTAB):$(TARGET_COPY_OUT_VENDOR)/etc/fstab.gtactivexlwifi \
++    device/samsung/gtactivexlwifi/$(T540_FSTAB):$(TARGET_COPY_OUT_RAMDISK)/first_stage_ramdisk/fstab.qcom \
++    device/samsung/gtactivexlwifi/$(T540_FSTAB):$(TARGET_COPY_OUT_VENDOR)/etc/fstab.qcom \
+     frameworks/native/data/etc/tablet_core_hardware.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/tablet_core_hardware.xml
+ 
+-# Initial software rendering path. Adreno acceleration requires a Mesa Android build.
+-PRODUCT_PACKAGES += \
+-    android.hardware.composer.hwc3-service.drm \
+-    android.hardware.graphics.allocator-service.minigbm \
+-    mapper.minigbm \
+-    android.hardware.health-service.example \
+-    libEGL_angle libGLESv1_CM_angle libGLESv2_angle vulkan.pastel
+-PRODUCT_VENDOR_PROPERTIES += \
+-    ro.hardware.egl=angle \
+-    ro.hardware.vulkan=pastel \
+-    ro.hardware.gralloc=minigbm \
+-    ro.sf.lcd_density=240
++PRODUCT_PACKAGES += android.hardware.health-service.example
++PRODUCT_VENDOR_PROPERTIES += ro.sf.lcd_density=240
+ 
+ # API 28 defaults to a mandatory legacy schedtune controller. Linux 7 uses
+ # uclamp. Use the platform's optional schedtune descriptor for this vendor.
+--- a/lineage_gtactivexlwifi_dev.mk
++++ b/lineage_gtactivexlwifi_dev.mk
+@@ -3,6 +3,7 @@
+ $(call inherit-product, device/samsung/gtactivexlwifi/lineage_gtactivexlwifi.mk)
+ PRODUCT_NAME := lineage_gtactivexlwifi_dev
+ PRODUCT_DEVICE := gtactivexlwifi
++$(call inherit-product, device/samsung/gtactivexlwifi/backport/caf/display.mk)
+ PRODUCT_MODEL := SM-T540 Development
+ ifeq ($(TARGET_BUILD_VARIANT),userdebug)
+ PRODUCT_PACKAGES += \
+@@ -10,18 +11,12 @@
+     com.android.hardware.gatekeeper.nonsecure \
+     android.hardware.power-service.example \
+     android.hardware.lights-service.example
+-PRODUCT_VENDOR_PROPERTIES += ro.opengles.version=196608
+-PRODUCT_COPY_FILES += device/samsung/gtactivexlwifi/vm/ueventd.rc:$(TARGET_COPY_OUT_VENDOR)/etc/ueventd.rc
+-PRODUCT_SYSTEM_EXT_PROPERTIES += service.sf.prime_shader_cache=0
+-PRODUCT_VENDOR_PROPERTIES += ro.vendor.hwc.drm.present_fence_not_reliable=true
++PRODUCT_COPY_FILES += device/samsung/gtactivexlwifi/backport/caf/ueventd.rc:$(TARGET_COPY_OUT_VENDOR)/etc/ueventd.rc
+ PRODUCT_PACKAGES += com.android.hardware.audio device_google_cuttlefish_shared_config_audio_policy
+ $(call soong_config_set_bool,cuttlefish_config,use_audio_policy,true)
+ $(call inherit-product, hardware/interfaces/audio/aidl/default/audio_effects.mk)
+ PRODUCT_COPY_FILES += $(foreach f,audio_policy_volumes.xml default_volume_tables.xml r_submix_audio_policy_configuration.xml bluetooth_with_le_audio_policy_configuration_7_0.xml,frameworks/av/services/audiopolicy/config/$(f):$(TARGET_COPY_OUT_VENDOR)/etc/$(f))
+ PRODUCT_SYSTEM_PROPERTIES += ro.hw_timeout_multiplier=6
+-# Keep the software Vulkan JIT out of system_server. Android's system-process
+-# renderer honors this flag without extending SELinux executable memory access.
+-PRODUCT_SYSTEM_PROPERTIES += ro.config.avoid_gfx_accel=true
+ # tablet_core_hardware.xml advertises Bluetooth even without an HCI HAL.
+ PRODUCT_COPY_FILES += device/samsung/gtactivexlwifi/tablet/dev/unavailable.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/gtactivexlwifi-dev.xml
+ ifeq ($(T540_VM_LOGCAT),1)

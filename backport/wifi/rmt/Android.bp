@@ -1,0 +1,8 @@
+cc_binary {
+    name: "t540-rmtfs",
+    vendor: true,
+    compile_multilib: "64",
+    srcs: ["rmtfs.c", "wire.c"],
+    shared_libs: ["liblog"],
+    cflags: ["-Wall", "-Wextra", "-Werror"],
+}

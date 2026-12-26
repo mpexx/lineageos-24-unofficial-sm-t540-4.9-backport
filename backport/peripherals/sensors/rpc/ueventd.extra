@@ -1,0 +1,2 @@
+/dev/adsprpc-smd 0660 system system
+/dev/adsprpc-smd-secure 0600 system system

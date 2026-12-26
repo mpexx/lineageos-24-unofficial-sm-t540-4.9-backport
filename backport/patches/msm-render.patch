@@ -1,0 +1,56 @@
+--- a/msm.c
++++ b/msm.c
+@@ -276,6 +276,8 @@
+ 
+ 	drv_modify_linear_combinations(drv);
+ 
++	/* SM-T540: SwiftShader maps buffers linearly. */
++	drv->compression = false;
+ 	if (should_avoid_ubwc() || !drv->compression)
+ 		return 0;
+ 
+@@ -325,18 +327,9 @@
+ static int msm_bo_create_with_modifiers(struct bo *bo, uint32_t width, uint32_t height,
+ 					uint32_t format, const uint64_t *modifiers, uint32_t count)
+ {
+-	static const uint64_t modifier_order[] = {
+-		DRM_FORMAT_MOD_QCOM_COMPRESSED,
+-		DRM_FORMAT_MOD_LINEAR,
+-	};
+-
+-	uint64_t modifier =
+-	    drv_pick_modifier(modifiers, count, modifier_order, ARRAY_SIZE(modifier_order));
+-
+-	if (!bo->drv->compression && modifier == DRM_FORMAT_MOD_QCOM_COMPRESSED)
+-		modifier = DRM_FORMAT_MOD_LINEAR;
+-
+-	return msm_bo_create_for_modifier(bo, width, height, format, modifier);
++	if (!drv_has_modifier(modifiers, count, DRM_FORMAT_MOD_LINEAR))
++		return -EINVAL;
++	return msm_bo_create_for_modifier(bo, width, height, format, DRM_FORMAT_MOD_LINEAR);
+ }
+ 
+ /* msm_bo_create will create linear buffers for now */
+@@ -374,7 +367,7 @@
+ }
+ 
+ const struct backend backend_msm = {
+-	.name = "msm",
++	.name = "msm_drm",
+ 	.init = msm_init,
+ 	.bo_create = msm_bo_create,
+ 	.bo_create_with_modifiers = msm_bo_create_with_modifiers,
+--- a/cros_gralloc/cros_gralloc_driver.cc
++++ b/cros_gralloc/cros_gralloc_driver.cc
+@@ -115,6 +115,11 @@
+ 		drmDropMaster(fd);
+ 
+ 	drv = drv_create(fd, NULL);
++	// QEMU 2D still needs the primary node for CREATE_DUMB.
++	if (drv && idx >= DRM_RENDER_NODE_START && strcmp(drv_get_name(drv), "msm_drm")) {
++		drv_destroy(drv);
++		drv = NULL;
++	}
+ 	if (!drv)
+ 		close(fd);
+ 

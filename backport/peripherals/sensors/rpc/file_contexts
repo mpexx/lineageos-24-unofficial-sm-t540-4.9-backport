@@ -1,0 +1,2 @@
+/(vendor|system/vendor)/bin/adsprpcd u:object_r:vendor_t540_sscrpc_exec:s0
+/dev/adsprpc-smd(-secure)? u:object_r:vendor_t540_fastrpc_device:s0

@@ -1,0 +1,5 @@
+
+on post-fs-data
+    mkdir /data/vendor/gatekeeper 0770 system system
+    mkdir /data/vendor/biometrics 0770 system system
+    mkdir /data/vendor/tzstorage 0770 system system

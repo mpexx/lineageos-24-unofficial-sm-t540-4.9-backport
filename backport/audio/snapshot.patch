@@ -1,0 +1,107 @@
+--- a/sound/soc/codecs/cs35l41.c
++++ b/sound/soc/codecs/cs35l41.c
+@@ -75,6 +75,7 @@
+ 	bool swire_mode;
+ 	bool halo_booted;
+ 	bool halo_routed;
++	struct delayed_work t540_diag;
+ 	/* GPIO for /RST */
+ 	struct gpio_desc *reset_gpio;
+ 	struct completion global_pup_done;
+@@ -1191,6 +1192,62 @@
+ 	{ 32000,	0x13 },
+ };
+ 
++/* Private T540 diagnostic. Read hardware rather than the RBTREE cache.
++ * Fixed non-destructive registers only. Never read audio samples or IRQ latches.
++ */
++static void t540_amp_snapshot(struct cs35l41_private *amp)
++{
++	static const u32 regs[] = {
++		CS35L41_PWR_CTRL1, CS35L41_PWR_CTRL2, CS35L41_AMP_OUT_MUTE,
++		CS35L41_AMP_GAIN_CTRL, CS35L41_AMP_DIG_VOL_CTRL,
++		CS35L41_SP_ENABLES, CS35L41_SP_FRAME_RX_SLOT,
++		CS35L41_DSP1_RX1_SRC, CS35L41_DSP1_RX2_SRC,
++		CS35L41_DAC_PCM1_SRC, CS35L41_IRQ1_RAW_STATUS1,
++		CS35L41_CSPL_MBOX_STS, CS35L41_IRQ1_RAW_STATUS3,
++	};
++	struct i2c_client *c = i2c_verify_client(amp->dev);
++	__be32 *buf;
++	u32 v[ARRAY_SIZE(regs)];
++	unsigned int cached = ~0U;
++	int i, rc;
++
++	if (!c || (c->addr != 0x41 && c->addr != 0x43))
++		return;
++	buf = kmalloc(2 * sizeof(*buf), GFP_KERNEL);
++	if (!buf)
++		return;
++	for (i = 0; i < ARRAY_SIZE(regs); i++) {
++		struct i2c_msg msg[] = {
++			{ .addr = c->addr, .len = 4, .buf = (u8 *)buf },
++			{ .addr = c->addr, .flags = I2C_M_RD, .len = 4,
++			  .buf = (u8 *)(buf + 1) },
++		};
++
++		buf[0] = cpu_to_be32(regs[i]);
++		rc = i2c_transfer(c->adapter, msg, ARRAY_SIZE(msg));
++		if (rc != ARRAY_SIZE(msg)) {
++			dev_warn(amp->dev, "T540AMP read %x failed %d\n", regs[i], rc);
++			goto out;
++		}
++		v[i] = be32_to_cpu(buf[1]);
++	}
++	regmap_read(amp->regmap, CS35L41_DAC_PCM1_SRC, &cached);
++	dev_info(amp->dev, "T540AMP pwr=%x/%x mute=%u gain=%u vol=%x asp=%x slots=%x rx=%x/%x dac=%x raw=%x mbox=%x irq3=%x cache=%x boot=%d route=%d\n",
++		 v[0], v[1], (v[2] >> 4) & 1, (v[3] >> 5) & 31,
++		 (v[4] >> 3) & 0x7ff, v[5], v[6], v[7], v[8], v[9], v[10],
++		 v[11], v[12], cached, amp->halo_booted, amp->halo_routed);
++out:
++	kfree(buf);
++}
++
++static void t540_delayed_snapshot(struct work_struct *work)
++{
++	struct cs35l41_private *amp = container_of(to_delayed_work(work),
++			struct cs35l41_private, t540_diag);
++
++	t540_amp_snapshot(amp);
++}
++
+ static int cs35l41_pcm_mute(struct snd_soc_dai *dai, int mute)
+ {
+ 	struct snd_soc_codec *codec = dai->codec;
+@@ -1201,6 +1258,7 @@
+ 	dev_info(cs35l41->dev, "%s mute=%d\n", __func__, mute);
+ 
+ 	if (mute) {
++		cancel_delayed_work_sync(&cs35l41->t540_diag);
+ 		regmap_update_bits(cs35l41->regmap,
+ 			CS35L41_AMP_DIG_VOL_CTRL,
+ 			CS35L41_AMP_VOL_PCM_MASK <<
+@@ -1264,6 +1322,9 @@
+ 					CS35L41_AMP_VOL_PCM_SHIFT,
+ 					vol << CS35L41_AMP_VOL_PCM_SHIFT);
+ 		}
++		t540_amp_snapshot(cs35l41);
++		mod_delayed_work(system_wq, &cs35l41->t540_diag,
++				 msecs_to_jiffies(900));
+ 	}
+ 
+ 	cs35l41_dbg(cs35l41->dev, "%s exit\n", __func__);
+@@ -2034,6 +2095,7 @@
+ 	platform_set_drvdata(pdev, cs35l41);
+ 
+ 	mutex_init(&cs35l41->rate_lock);
++	INIT_DELAYED_WORK(&cs35l41->t540_diag, t540_delayed_snapshot);
+ 
+ 	cs35l41->regmap = cs35l41_mfd->regmap;
+ 	cs35l41->dev = cs35l41_mfd->dev;
+@@ -2151,6 +2213,7 @@
+ 
+ 	cs35l41_dbg(cs35l41->dev, "%s\n", __func__);
+ 
++	cancel_delayed_work_sync(&cs35l41->t540_diag);
+ 	regmap_write(cs35l41->regmap, CS35L41_IRQ1_MASK1, 0xFFFFFFFF);
+ 	wm_adsp2_remove(&cs35l41->dsp);
+ 	snd_soc_unregister_codec(&pdev->dev);

@@ -1,0 +1,10 @@
+type vendor_t540_sensors, domain;
+type vendor_t540_sensors_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(vendor_t540_sensors)
+type vendor_t540_sensors_data, file_type, data_file_type;
+typeattribute vendor_t540_sensors vendor_t540_qmi_client;
+typeattribute hal_sensors_default vendor_t540_qmi_client;
+allow { vendor_t540_sensors hal_sensors_default } vendor_t540_sensors_data:dir create_dir_perms;
+allow { vendor_t540_sensors hal_sensors_default } vendor_t540_sensors_data:file create_file_perms;
+allow { vendor_t540_sensors hal_sensors_default } mnt_vendor_file:dir search;
+allow { vendor_t540_sensors hal_sensors_default } vendor_t540_soc_id:file r_file_perms;

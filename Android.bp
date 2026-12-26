@@ -1,0 +1,39 @@
+package {
+    default_applicable_licenses: ["t540_cwj1_vendor_license"],
+}
+
+license {
+    name: "t540_cwj1_vendor_license",
+    license_kinds: ["legacy_proprietary"],
+}
+
+// Extracted locally by tablet/keymint/stage.py from the owner's CWJ1 image.
+cc_defaults {
+    name: "t540-cwj1-defaults",
+    vendor: true,
+    compile_multilib: "64",
+    strip: { none: true },
+    shared_libs: [
+        "android.hardware.keymaster@4.0",
+        "android.hardware.keymaster@4.1",
+        "libcutils",
+        "libutils",
+        "liblog",
+        "libhidlbase",
+        "libcrypto-v33",
+    ],
+}
+
+cc_prebuilt_library_shared {
+    name: "libkeymaster_helper",
+    defaults: ["t540-cwj1-defaults"],
+    srcs: ["work/keymint/staged/libkeymaster_helper.so"],
+    shared_libs: ["libQSEEComAPI", "libkeymaster4support", "libkeymaster4_1support"],
+}
+
+cc_prebuilt_library_shared {
+    name: "libskeymaster4device",
+    defaults: ["t540-cwj1-defaults"],
+    srcs: ["work/keymint/staged/libskeymaster4device.so"],
+    shared_libs: ["libkeymaster_helper", "libbase", "libkeymaster_portable", "libkeymaster_messages"],
+}

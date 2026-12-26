@@ -1,0 +1,20 @@
+type vendor_t540_watch, domain;
+type vendor_t540_watch_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(vendor_t540_watch)
+r_dir_file(vendor_t540_watch, vendor_t540_ssr_sysfs)
+neverallow vendor_t540_watch dev_type:blk_file { open read write };
+
+# Only the platform debug.* request is shell-controlled. Do not grant the
+# shell any ability to set a vendor property or assert readiness.
+vendor_internal_prop(vendor_t540_guard_prop)
+set_prop(vendor_t540_watch, vendor_t540_guard_prop)
+get_prop(vendor_init, vendor_t540_guard_prop)
+vendor_internal_prop(vendor_t540_rmt_prop)
+set_prop(vendor_t540_rmt, vendor_t540_rmt_prop)
+set_prop(vendor_init, vendor_t540_rmt_prop)
+vendor_restricted_prop(vendor_t540_state_prop)
+set_prop(vendor_init, vendor_t540_state_prop)
+get_prop(shell, vendor_t540_state_prop)
+
+# Netlink link-state notifications for CWJ1 cnss-daemon.
+allow vendor_t540_cnss self:netlink_route_socket { create bind read getattr getopt setopt };

@@ -1,0 +1,5 @@
+service vendor.adsprpcd_sensorspd /vendor/bin/adsprpcd sensorspd
+    class core
+    user system
+    group system
+    oneshot

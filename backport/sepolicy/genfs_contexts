@@ -1,0 +1,3 @@
+# Samsung's battery, AC and USB supplies. Health already has read access
+# to this type. Do not grant the service access to generic sysfs files.
+genfscon sysfs /devices/platform/soc/soc:battery/power_supply u:object_r:sysfs_batteryinfo:s0

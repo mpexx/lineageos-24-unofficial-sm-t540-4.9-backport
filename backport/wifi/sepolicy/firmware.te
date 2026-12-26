@@ -1,0 +1,20 @@
+# fstab mounts both firmware images ro with this explicit VFAT context.
+type vendor_t540_radio_fw, file_type, contextmount_type, vendor_file_type;
+type vendor_t540_wifi_fw, file_type, vendor_file_type;
+type vendor_t540_radio_block, dev_type;
+allow init vendor_t540_radio_block:blk_file { open read getattr };
+allow init vendor_t540_radio_fw:dir mounton;
+allow init vendor_t540_radio_fw:filesystem { relabelfrom mount getattr };
+allow vendor_t540_radio_fw self:filesystem associate;
+r_dir_file(kernel, vendor_t540_radio_fw)
+r_dir_file(kernel, vendor_t540_wifi_fw)
+r_dir_file(vendor_t540_cnss, vendor_t540_wifi_fw)
+r_dir_file({ vendor_t540_pd vendor_t540_pm vendor_t540_proxy vendor_t540_tftp vendor_t540_cnss }, vendor_t540_radio_fw)
+
+# The driver is built in. The HAL does not need module-loading privileges.
+type vendor_t540_boot_wlan, fs_type, sysfs_type;
+type vendor_t540_wlan_device, dev_type;
+type vendor_t540_wcnss_device, dev_type;
+allow vendor_init vendor_t540_boot_wlan:file { open write getattr };
+allow hal_wifi_default vendor_t540_wlan_device:chr_file rw_file_perms;
+allow vendor_t540_cnss vendor_t540_wcnss_device:chr_file rw_file_perms;

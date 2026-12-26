@@ -1,0 +1,3 @@
+/dev/tee0      0600 system system
+/dev/teepriv0  0600 system system
+firmware_directories /vendor/firmware_mnt/image/

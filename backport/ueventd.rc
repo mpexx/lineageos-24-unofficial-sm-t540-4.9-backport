@@ -1,0 +1,2 @@
+# Use the platform DRM permissions on the SM-T540. Only the QEMU 2D
+# backend needs to skip the render node, handled inside minigbm.

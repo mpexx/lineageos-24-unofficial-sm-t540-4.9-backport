@@ -1,0 +1,1 @@
+genfscon sysfs /kernel/boot_adsp/boot u:object_r:vendor_t540_boot_adsp:s0

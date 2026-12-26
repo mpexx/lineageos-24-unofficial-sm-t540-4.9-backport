@@ -1,0 +1,6 @@
+type vendor_t540_firmware_file, file_type, contextmount_type, vendor_file_type;
+type vendor_t540_firmware_block_device, dev_type;
+
+# fs_mgr mounts the read-only VFAT with a single context for all inodes.
+allow init vendor_t540_firmware_file:filesystem { relabelfrom mount getattr };
+allow vendor_t540_firmware_file self:filesystem associate;

@@ -1,0 +1,123 @@
+--- a/panel-t540.c
++++ b/panel-t540.c
+@@ -4,6 +4,7 @@
+ #include <linux/delay.h>
+ #include <linux/gpio/consumer.h>
+ #include <linux/i2c.h>
++#include <linux/property.h>
+ #include <linux/interconnect.h>
+ #include <linux/module.h>
+ #include <linux/of.h>
+@@ -22,7 +23,7 @@
+ 	struct i2c_client *bias;
+ 	struct mutex lock;
+ 	bool ready;
+-	struct icc_bulk_data scanout[2];
++	struct icc_path *scanout[2];
+ };
+ static const u8 init_seq[][3] = {
+ #include "hx8279-table.h"
+@@ -116,14 +117,17 @@
+ {
+ 	unsigned int i;
+ 
+-	if (!t->scanout[0].path)
++	if (!t->scanout[0])
+ 		return;
+ 	for (i = 0; i < ARRAY_SIZE(t->scanout); i++) {
+-		t->scanout[i].avg_bw = active ? 400000 : 0;
+-		t->scanout[i].peak_bw = active ? 2400000 : 0;
++		int ret = icc_set_bw(t->scanout[i], active ? 400000 : 0,
++				     active ? 2400000 : 0);
++
++		if (ret) {
++			dev_warn(t->panel.dev, "scanout path %u failed: %d\n", i, ret);
++			return;
++		}
+ 	}
+-	if (icc_bulk_set_bw(ARRAY_SIZE(t->scanout), t->scanout))
+-		dev_warn(t->panel.dev, "scanout bandwidth request failed\n");
+ }
+ 
+ #include "brightness.inc"
+@@ -136,7 +140,7 @@
+ static int t540_probe(struct mipi_dsi_device *dsi)
+ {
+ 	struct device *dev = &dsi->dev;
+-	struct device_node *np;
++	struct fwnode_handle *bus;
+ 	struct i2c_adapter *adap;
+ 	struct backlight_properties props = {
+ 		.type = BACKLIGHT_RAW, .max_brightness = ARRAY_SIZE(pwm_map) - 1,
+@@ -150,21 +154,25 @@
+ 		return PTR_ERR(t);
+ 	t->dsi = dsi;
+ 	if (of_property_present(dev->of_node, "interconnects")) {
+-		t->scanout[0].name = "mdp0-mem";
+-		t->scanout[1].name = "mdp1-mem";
+-		ret = devm_of_icc_bulk_get(dev, ARRAY_SIZE(t->scanout), t->scanout);
+-		if (ret)
+-			return dev_err_probe(dev, ret, "scanout paths\n");
++		static const char * const names[] = { "mdp0-mem", "mdp1-mem" };
++		unsigned int i;
++
++		for (i = 0; i < ARRAY_SIZE(names); i++) {
++			t->scanout[i] = devm_of_icc_get(dev, names[i]);
++			if (IS_ERR(t->scanout[i]))
++				return dev_err_probe(dev, PTR_ERR(t->scanout[i]),
++						     "scanout path %s\n", names[i]);
++		}
+ 	}
+ 	t->panel.prepare_prev_first = true;
+ 	t->vdd = devm_regulator_get(dev, "power");
+ 	if (IS_ERR(t->vdd))
+ 		return PTR_ERR(t->vdd);
+-	np = of_parse_phandle(dev->of_node, "bias-bus", 0);
+-	if (!np)
+-		return -EINVAL;
+-	adap = of_get_i2c_adapter_by_node(np);
+-	of_node_put(np);
++	bus = fwnode_find_reference(dev_fwnode(dev), "bias-bus", 0);
++	if (IS_ERR(bus))
++		return PTR_ERR(bus);
++	adap = i2c_get_adapter_by_fwnode(bus);
++	fwnode_handle_put(bus);
+ 	if (!adap)
+ 		return -EPROBE_DEFER;
+ 	t->bias = devm_i2c_new_dummy_device(dev, adap, 0x29);
+--- a/t540-input.c
++++ b/t540-input.c
+@@ -4,6 +4,7 @@
+ #include <linux/devm-helpers.h>
+ #include <linux/regulator/consumer.h>
+ #include <linux/i2c.h>
++#include <linux/property.h>
+ #include <linux/input/mt.h>
+ #include <linux/interrupt.h>
+ #include <linux/module.h>
+@@ -226,7 +227,7 @@
+ static int gauge_probe(struct i2c_client *c)
+ {
+ 	struct power_supply_config cfg = {};
+-	struct device_node *np;
++	struct fwnode_handle *bus;
+ 	struct i2c_adapter *adap;
+ 	struct t540_supply *s;
+ 	int ret;
+@@ -238,11 +239,11 @@
+ 		return -ENOMEM;
+ 	s->fg = c;
+ 	cfg.drv_data = s;
+-	np = of_parse_phandle(c->dev.of_node, "charger-bus", 0);
+-	if (!np)
+-		return -EINVAL;
+-	adap = of_get_i2c_adapter_by_node(np);
+-	of_node_put(np);
++	bus = fwnode_find_reference(dev_fwnode(&c->dev), "charger-bus", 0);
++	if (IS_ERR(bus))
++		return PTR_ERR(bus);
++	adap = i2c_get_adapter_by_fwnode(bus);
++	fwnode_handle_put(bus);
+ 	if (!adap)
+ 		return -EPROBE_DEFER;
+ 	s->charger = devm_i2c_new_dummy_device(&c->dev, adap, 0x49);

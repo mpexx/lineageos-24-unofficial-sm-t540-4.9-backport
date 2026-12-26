@@ -1,0 +1,17 @@
+# No write path to modemst, EFS or persist. If the stock service requests
+# O_RDWR on a calibration partition it must fail rather than modify it.
+type vendor_t540_modemst_block, dev_type;
+type vendor_t540_rmt_uio, dev_type;
+type vendor_t540_rmt_sysfs, fs_type, sysfs_type;
+type vendor_t540_rfs_data, file_type, data_file_type;
+allow vendor_t540_rmt block_device:dir search;
+allow vendor_t540_rmt block_device:lnk_file read;
+allow vendor_t540_rmt vendor_t540_modemst_block:lnk_file read;
+allow vendor_t540_rmt vendor_t540_modemst_block:blk_file { getattr open read };
+neverallow { vendor_t540_qmi_client vendor_t540_irsc vendor_t540_proxy } dev_type:blk_file { write append setattr };
+allow vendor_t540_rmt vendor_t540_rmt_uio:chr_file { read write open getattr map };
+r_dir_file(vendor_t540_rmt, sysfs_uio)
+r_dir_file(vendor_t540_rmt, vendor_t540_rmt_sysfs)
+allow { vendor_t540_rmt vendor_t540_tftp vendor_t540_pd } self:capability { setuid setgid setpcap };
+allow vendor_t540_tftp vendor_t540_rfs_data:dir create_dir_perms;
+allow vendor_t540_tftp vendor_t540_rfs_data:file create_file_perms;

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Only the software bring-up profile. Remove when the HCI HAL is ready. -->
+<permissions>
+    <unavailable-feature name="android.hardware.bluetooth" />
+</permissions>

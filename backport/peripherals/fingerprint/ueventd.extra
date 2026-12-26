@@ -1,0 +1,2 @@
+/dev/goodix_fp 0660 system system
+/dev/qseecom 0660 system drmrpc

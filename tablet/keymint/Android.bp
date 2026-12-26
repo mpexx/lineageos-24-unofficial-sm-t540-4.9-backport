@@ -1,0 +1,80 @@
+package {
+    default_applicable_licenses: ["Android-Apache-2.0"],
+}
+
+cc_binary {
+    name: "t540-keymaster-service",
+    vendor: true,
+    relative_install_path: "hw",
+    init_rc: ["t540-keymaster-service.rc"],
+    vintf_fragments: ["manifest-keymaster.xml"],
+    required: ["libskeymaster4device", "libkeymaster_helper"],
+    srcs: ["service.cpp"],
+    shared_libs: [
+        "android.hardware.keymaster@4.0",
+        "android.hidl.manager@1.0",
+        "libdl",
+        "libhidlbase",
+        "liblog",
+        "libutils",
+    ],
+    cflags: ["-Wall", "-Wextra", "-Werror"],
+}
+
+// RAM test of the actual CWJ1 factory with this build's property contexts.
+cc_binary {
+    name: "t540-build-properties",
+    static_executable: true,
+    srcs: ["build-properties.cpp"],
+    static_libs: [
+        "libpropertyinfoserializer",
+        "libpropertyinfoparser",
+        "libbase",
+        "liblog",
+    ],
+    cflags: ["-Wall", "-Wextra", "-Werror"],
+}
+
+cc_binary {
+    name: "t540-keymaster-check",
+    vendor: true,
+    srcs: ["hal-check.cpp"],
+    shared_libs: [
+        "android.hardware.keymaster@4.0",
+        "libdl",
+        "libhidlbase",
+        "libutils",
+    ],
+    cflags: ["-Wall", "-Wextra", "-Werror"],
+}
+
+// In-process interoperability test only. No Binder service is published.
+cc_library_shared {
+    name: "libt540_km_check",
+    defaults: ["keymint_use_latest_hal_aidl_ndk_shared"],
+    srcs: ["km-check.cpp"],
+    include_dirs: ["system/security/keystore2/src/km_compat"],
+    shared_libs: [
+        "android.hardware.keymaster@4.0",
+        "android.hardware.keymaster@4.1",
+        "android.hardware.security.secureclock-V1-ndk",
+        "android.hardware.security.sharedsecret-V1-ndk",
+        "android.security.compat-ndk",
+        "libbinder_ndk",
+        "libcrypto",
+        "libhidlbase",
+        "libkeymaster4_1support",
+        "libkeymint_support",
+        "libkeystore2_crypto",
+        "libkm_compat",
+        "libutils",
+    ],
+    cflags: ["-Wall", "-Wextra", "-Werror"],
+}
+
+cc_library_shared {
+    name: "libQSEEComAPI",
+    vendor: true,
+    srcs: ["qsee-api.c"],
+    cflags: ["-Wall", "-Wextra", "-Werror", "-DTEE_IMPL_ID_QSEECOM=5"],
+}

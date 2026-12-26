@@ -1,0 +1,8 @@
+cc_binary {
+    name: "t540-gfxdiag",
+    vendor: true,
+    srcs: ["gfxdiag.c"],
+    shared_libs: ["liblog"],
+    init_rc: ["t540-gfxdiag.rc"],
+    cflags: ["-Wall", "-Wextra", "-Werror"],
+}

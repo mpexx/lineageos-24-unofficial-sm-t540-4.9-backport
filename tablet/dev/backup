@@ -1,0 +1,34 @@
+# Source only in the recovery-copy RAM image, before binding the UDC.
+stage=backup
+avb=missing
+if test -f "$dt/chosen/t540,avb-args-valid"; then avb=present; fi
+progress "AVB parameters $avb"
+for i in $(seq 1 15); do
+    test -e /sys/class/block/mmcblk0p52 && break
+    sleep 1
+done
+if test -e /sys/class/block/mmcblk0p52; then
+    mkdir functions/mass_storage.copy
+    n=0
+    for spec in 23:vbmeta:256 50:system:9633792 51:vendor:1835008 52:product:1228800; do
+        part=mmcblk0p${spec%%:*}
+        rest=${spec#*:}
+        sys=/sys/class/block/$part
+        grep -qx "PARTNAME=${rest%:*}" "$sys/uevent"
+        test "$(cat "$sys/size")" = "${rest#*:}"
+        num=$(cat "$sys/dev")
+        mknod -m 0400 "/dev/$part" b "${num%:*}" "${num#*:}"
+        lun=functions/mass_storage.copy/lun.$n
+        test "$n" = 0 || mkdir "$lun"
+        echo 1 >"$lun/ro"
+        echo "/dev/$part" >"$lun/file"
+        test "$(cat "$lun/ro")" = 1
+        n=$((n+1))
+    done
+    ln -s functions/mass_storage.copy configs/c.1/
+    profile=copy-ro-$avb
+else
+    profile=no-mmc-$avb
+    dmesg | grep -iE 'mmc|sdhc' | tail -10 | while read -r line; do progress "$line"; done
+fi
+progress "$profile"

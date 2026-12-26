@@ -1,0 +1,14 @@
+# Samsung 4.9 labels the minigbm reserved-region memfd as an allocator
+# tmpfs file. The three UI domains below were observed in system01.
+allow { system_app platform_app priv_app } hal_graphics_allocator_default_tmpfs:file { read write getattr map };
+# The allocator produces shared metadata at s0 for UI clients with MCS
+# categories. Scope the shared-object label to this allocator's tmpfs type.
+typeattribute hal_graphics_allocator_default_tmpfs mlstrustedobject;
+# system02 reached boot_completed, but Binder still refused the metadata
+# fd for the window manager and display compositor.
+allow { system_server surfaceflinger } hal_graphics_allocator_default_tmpfs:file { read write getattr map };
+# system03: both denied transfers belonged to the boot animation.
+allow bootanim hal_graphics_allocator_default_tmpfs:file { read write getattr map };
+# system10: the DRM composer receives the same minigbm reserved-region
+# descriptor over Binder and maps its metadata through the mapper.
+allow hal_graphics_composer_default hal_graphics_allocator_default_tmpfs:file { read write getattr map };

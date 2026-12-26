@@ -1,0 +1,59 @@
+--- a/BoardConfig.mk
++++ b/BoardConfig.mk
+@@ -54,5 +54,6 @@
+ ifeq ($(TARGET_PRODUCT),lineage_gtactivexlwifi_dev)
+ VENDOR_SECURITY_PATCH := 2023-10-01
+ BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/tablet/dev/sepolicy
++BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/backport/sepolicy
+ BOARD_VENDOR_SEPOLICY_DIRS += $(DEVICE_PATH)/vm/sepolicy
+ endif
+@@ -78,10 +79,4 @@
+ ifneq ($(filter lineage_gtactivexlwifi_gki lineage_gtactivexlwifi_dev,$(TARGET_PRODUCT)),)
+ # Keep the platform's signed release counter through the r03 packaging step.
+ BOARD_AVB_ROLLBACK_INDEX := $(PLATFORM_SECURITY_PATCH_TIMESTAMP)
+-T540_MODULE_DIR := $(DEVICE_PATH)/work/gki-ram
+-BOARD_VENDOR_RAMDISK_KERNEL_MODULES := $(addprefix $(T540_MODULE_DIR)/,$(shell cat $(T540_MODULE_DIR)/modules.load))
+-ifeq ($(TARGET_PRODUCT),lineage_gtactivexlwifi_dev)
+-BOARD_VENDOR_RAMDISK_KERNEL_MODULES += $(DEVICE_PATH)/work/dev-drm/t540_drm.ko
+ endif
+-BOARD_DO_NOT_STRIP_GENERIC_RAMDISK_MODULES := true
+-endif
+--- a/device.mk
++++ b/device.mk
+@@ -13,15 +13,16 @@
+ T540_FSTAB := tablet/gki/fstab.gtactivexlwifi
+ endif
+ ifeq ($(TARGET_PRODUCT),lineage_gtactivexlwifi_dev)
+-T540_FSTAB := tablet/dev/fstab.gtactivexlwifi
++T540_FSTAB := backport/fstab.qcom
++PRODUCT_PACKAGES_DEBUG += t540-gfxdiag
+ endif
+ ifneq ($(TARGET_PRODUCT),lineage_gtactivexlwifi_vm)
+ PRODUCT_PACKAGES += vendor_firmware_mnt_mountpoint
+-PRODUCT_COPY_FILES += device/samsung/gtactivexlwifi/tablet/init.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/hw/init.gtactivexlwifi.rc
++PRODUCT_COPY_FILES += device/samsung/gtactivexlwifi/backport/init.qcom.rc:$(TARGET_COPY_OUT_VENDOR)/etc/init/hw/init.qcom.rc
+ endif
+ PRODUCT_COPY_FILES += \
+-    device/samsung/gtactivexlwifi/$(T540_FSTAB):$(TARGET_COPY_OUT_RAMDISK)/first_stage_ramdisk/fstab.gtactivexlwifi \
+-    device/samsung/gtactivexlwifi/$(T540_FSTAB):$(TARGET_COPY_OUT_VENDOR)/etc/fstab.gtactivexlwifi \
++    device/samsung/gtactivexlwifi/$(T540_FSTAB):$(TARGET_COPY_OUT_RAMDISK)/first_stage_ramdisk/fstab.qcom \
++    device/samsung/gtactivexlwifi/$(T540_FSTAB):$(TARGET_COPY_OUT_VENDOR)/etc/fstab.qcom \
+     frameworks/native/data/etc/tablet_core_hardware.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/tablet_core_hardware.xml
+ 
+ # Initial software rendering path. Adreno acceleration requires a Mesa Android build.
+--- a/lineage_gtactivexlwifi_dev.mk
++++ b/lineage_gtactivexlwifi_dev.mk
+@@ -11,7 +11,12 @@
+     android.hardware.power-service.example \
+     android.hardware.lights-service.example
+ PRODUCT_VENDOR_PROPERTIES += ro.opengles.version=196608
+-PRODUCT_COPY_FILES += device/samsung/gtactivexlwifi/vm/ueventd.rc:$(TARGET_COPY_OUT_VENDOR)/etc/ueventd.rc
++$(call soong_config_set,minigbm,platform,msm)
++# The 4.9 DSI connector has no mounting metadata. HWC3 otherwise returns
++# the default unrotated panel. The FTS axes already match USB at bottom.
++PRODUCT_VENDOR_PROPERTIES += debug.sf.ignore_hwc_physical_display_orientation=true
++PRODUCT_VENDOR_PROPERTIES += ro.surface_flinger.primary_display_orientation=ORIENTATION_180
++PRODUCT_COPY_FILES += device/samsung/gtactivexlwifi/backport/ueventd.rc:$(TARGET_COPY_OUT_VENDOR)/etc/ueventd.rc
+ PRODUCT_SYSTEM_EXT_PROPERTIES += service.sf.prime_shader_cache=0
+ PRODUCT_VENDOR_PROPERTIES += ro.vendor.hwc.drm.present_fence_not_reliable=true
+ PRODUCT_PACKAGES += com.android.hardware.audio device_google_cuttlefish_shared_config_audio_policy

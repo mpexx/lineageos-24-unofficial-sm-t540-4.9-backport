@@ -1,0 +1,35 @@
+--- a/drivers/soc/qcom/subsys-pil-tz.c
++++ b/drivers/soc/qcom/subsys-pil-tz.c
+@@ -1073,6 +1073,11 @@
+ 	u32 proxy_timeout, crypto_id;
+ 	int len, rc;
+ 
++	/* Wait for the T540 GPIO expander before PIL claims the proxy IRQ. */
++	if (of_find_property(pdev->dev.of_node, "qcom,gpio-sensor-ldo", NULL) &&
++	    of_get_named_gpio(pdev->dev.of_node, "qcom,gpio-sensor-ldo", 0) == -EPROBE_DEFER)
++		return -EPROBE_DEFER;
++
+ 	d = devm_kzalloc(&pdev->dev, sizeof(*d), GFP_KERNEL);
+ 	if (!d)
+ 		return -ENOMEM;
+--- a/drivers/fingerprint/gf_common.c
++++ b/drivers/fingerprint/gf_common.c
+@@ -27,6 +27,7 @@
+ 
+ #ifdef CONFIG_OF
+ #include <linux/of.h>
++#include <linux/of_gpio.h>
+ #include <linux/of_irq.h>
+ #include <linux/of_platform.h>
+ #endif
+@@ -843,6 +844,10 @@
+ #endif
+ 	pr_info("%s\n", __func__);
+ 
++	/* The Samsung helper maps a deferred GPIO lookup to a permanent error. */
++	if (of_get_named_gpio(spi->dev.of_node, "goodix,gpio_pwr", 0) == -EPROBE_DEFER)
++		return -EPROBE_DEFER;
++
+ 	/* Allocate driver data */
+ 	gf_dev = kzalloc(sizeof(struct gf_device), GFP_KERNEL);
+ 	if (!gf_dev) {

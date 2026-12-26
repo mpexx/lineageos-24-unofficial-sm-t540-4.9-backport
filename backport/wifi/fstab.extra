@@ -1,0 +1,2 @@
+/dev/block/by-name/apnhlos /vendor/firmware_mnt vfat ro,nosuid,nodev,noexec,context=u:object_r:vendor_t540_radio_fw:s0,shortname=lower,uid=0,gid=1000,dmask=227,fmask=337 wait,nofail
+/dev/block/by-name/modem /vendor/firmware-modem vfat ro,nosuid,nodev,noexec,context=u:object_r:vendor_t540_radio_fw:s0,shortname=lower,uid=0,gid=1000,dmask=227,fmask=337 wait,nofail

@@ -1,0 +1,6 @@
+genfscon sysfs /kernel/boot_wlan/boot_wlan u:object_r:vendor_t540_boot_wlan:s0
+genfscon sysfs /devices/soc0/soc_id u:object_r:vendor_t540_soc_id:s0
+genfscon sysfs /bus/msm_subsys/devices u:object_r:vendor_t540_ssr_sysfs:s0
+genfscon sysfs /devices/platform/soc/4080000.qcom,mss/subsys u:object_r:vendor_t540_ssr_sysfs:s0
+genfscon sysfs /class/uio u:object_r:sysfs_uio:s0
+genfscon sysfs /devices/platform/soc/0.qcom,rmtfs_sharedmem/uio/uio0 u:object_r:vendor_t540_rmt_sysfs:s0

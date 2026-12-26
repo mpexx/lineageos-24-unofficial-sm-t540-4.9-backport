@@ -1,0 +1,6 @@
+# SM-T540 gpio_keys. Power and volume down are on qpnp_pon.
+key 115 VOLUME_UP
+key 158 BACK
+key 172 HOME
+key 252 SETTINGS
+key 254 APP_SWITCH

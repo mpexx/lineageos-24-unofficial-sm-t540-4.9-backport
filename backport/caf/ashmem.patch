@@ -1,0 +1,9 @@
+--- a/device.mk
++++ b/device.mk
+@@ -46,6 +46,4 @@
+ # filesystem view after unshare(CLONE_NEWNS), including property workers.
+ PRODUCT_COMPRESSED_APEX := false
+ 
+-# Mainline kernels no longer provide /dev/ashmem.
+-PRODUCT_SYSTEM_PROPERTIES += sys.use_memfd=true
+ $(call inherit-product, frameworks/native/build/tablet-10in-xhdpi-2048-dalvik-heap.mk)

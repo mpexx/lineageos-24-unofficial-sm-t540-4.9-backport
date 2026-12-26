@@ -1,0 +1,10 @@
+/dev/goodix_fp u:object_r:vendor_t540_goodix_device:s0
+/dev/qseecom u:object_r:tee_device:s0
+/vendor/bin/hw/android\.hardware\.biometrics\.fingerprint-service\.samsung u:object_r:hal_fingerprint_default_exec:s0
+/vendor/bin/hw/android\.hardware\.keymaster@4\.0-service\.samsung u:object_r:hal_keymaster_default_exec:s0
+/vendor/bin/qseecomd u:object_r:tee_exec:s0
+/data/vendor/biometrics(/.*)? u:object_r:vendor_t540_biometrics_file:s0
+/vendor/bin/hw/vendor\.qti\.hardware\.qseecom@1\.0-service u:object_r:tee_exec:s0
+/data/vendor/tzstorage(/.*)? u:object_r:tee_data_file:s0
+/dev/block/mmcblk0rpmb u:object_r:vendor_t540_rpmb_device:s0
+/dev/block/mmcblk0p29 u:object_r:vendor_t540_ssd_device:s0

@@ -1,0 +1,10 @@
+--- a/app/src/main/res/layout/activity_camera.xml
++++ b/app/src/main/res/layout/activity_camera.xml
+@@ -15,6 +15,7 @@
+ 
+     <androidx.camera.view.PreviewView
+         android:id="@+id/viewFinder"
++        app:implementationMode="compatible"
+         android:layout_width="0dp"
+         android:layout_height="0dp"
+         android:soundEffectsEnabled="false"

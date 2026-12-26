@@ -1,0 +1,36 @@
+diff --git a/lineage_gtactivexlwifi_dev.mk b/lineage_gtactivexlwifi_dev.mk
+--- a/lineage_gtactivexlwifi_dev.mk
++++ b/lineage_gtactivexlwifi_dev.mk
+@@ -8,7 +8,5 @@
+ PRODUCT_MODEL := SM-T540 Development
+ ifeq ($(TARGET_BUILD_VARIANT),userdebug)
+ PRODUCT_PACKAGES += \
+-    android.hardware.security.keymint-service.nonsecure \
+-    com.android.hardware.gatekeeper.nonsecure \
+     android.hardware.power-service.example \
+     android.hardware.lights-service.example
+--- a/Android.bp
++++ b/Android.bp
+@@ -27,5 +27,6 @@
+ cc_prebuilt_library_shared {
+     name: "libkeymaster_helper",
++    relative_install_path: "gki-only",
+     defaults: ["t540-cwj1-defaults"],
+     srcs: ["work/keymint/staged/libkeymaster_helper.so"],
+     shared_libs: ["libQSEEComAPI", "libkeymaster4support", "libkeymaster4_1support"],
+@@ -34,5 +35,6 @@
+ cc_prebuilt_library_shared {
+     name: "libskeymaster4device",
++    relative_install_path: "gki-only",
+     defaults: ["t540-cwj1-defaults"],
+     srcs: ["work/keymint/staged/libskeymaster4device.so"],
+     shared_libs: ["libkeymaster_helper", "libbase", "libkeymaster_portable", "libkeymaster_messages"],
+--- a/tablet/keymint/Android.bp
++++ b/tablet/keymint/Android.bp
+@@ -75,5 +75,6 @@
+ cc_library_shared {
+     name: "libQSEEComAPI",
++    relative_install_path: "gki-only",
+     vendor: true,
+     srcs: ["qsee-api.c"],
+     cflags: ["-Wall", "-Wextra", "-Werror", "-DTEE_IMPL_ID_QSEECOM=5"],

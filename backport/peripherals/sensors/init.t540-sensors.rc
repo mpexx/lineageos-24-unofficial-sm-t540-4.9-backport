@@ -1,0 +1,17 @@
+# /mnt is RAM-backed. Do not mount the factory PERSIST or EFS partitions.
+on post-fs-data
+    mkdir /data/vendor/sensors 0770 system system
+    mkdir /mnt/vendor/persist 0755 root root
+    mkdir /mnt/vendor/persist/sensors 0770 system system
+    mkdir /mnt/vendor/persist/sensors/registry 0770 system system
+    mkdir /mnt/vendor/persist/sensors/registry/registry 0770 system system
+    mkdir /mnt/vendor/persist/sensors/registry/config 0770 system system
+
+on early-boot
+    write /sys/kernel/boot_adsp/boot 1
+
+service vendor.sensors.qti /vendor/bin/sensors.qti
+    class core
+    user system
+    group system
+    oneshot

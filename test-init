@@ -1,0 +1,18 @@
+#!/bin/busybox sh
+set -ex
+/bin/busybox mount -t proc proc /proc
+/bin/busybox mount -t sysfs sys /sys
+/bin/busybox mount -t devtmpfs dev /dev
+/bin/busybox mkdir /dev/binderfs
+/bin/busybox mount -t binder binder /dev/binderfs
+test -c /dev/binderfs/binder-control
+for dev in binder hwbinder vndbinder; do
+    test -c /dev/binderfs/$dev || test -c /dev/$dev
+done
+/bin/busybox mount -t selinuxfs selinuxfs /sys/fs/selinux
+test "$(/bin/busybox cat /sys/fs/selinux/enforce)" = 1
+/bin/busybox mount -t bpf bpf /sys/fs/bpf
+/bin/busybox grep -q 'device-mapper' /proc/misc
+/bin/busybox uname -r
+echo 'T540 ANDROID KERNEL PASS'
+/bin/busybox poweroff -f

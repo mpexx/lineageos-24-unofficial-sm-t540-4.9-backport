@@ -1,0 +1,5 @@
+/dev/msm_audio_cal u:object_r:audio_device:s0
+/dev/wcd_dsp0_control u:object_r:audio_device:s0
+/dev/wcd-dsp-glink u:object_r:audio_device:s0
+/vendor/firmware/cs35l41-dsp1-spk-prot\.wmfw u:object_r:vendor_t540_amp_fw:s0
+/vendor/firmware/cs35l41-dsp1-spk-prot(-calib)?\.bin u:object_r:vendor_t540_amp_fw:s0

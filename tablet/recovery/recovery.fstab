@@ -1,0 +1,10 @@
+/dev/block/by-name/system   /system   ext4 ro,barrier=1 wait,first_stage_mount
+/dev/block/by-name/vendor   /vendor   ext4 ro,barrier=1 wait,first_stage_mount,avb=vbmeta
+/dev/block/by-name/product  /product  ext4 ro,barrier=1 wait,first_stage_mount,avb
+/dev/block/by-name/userdata /data     ext4 noatime,nosuid,nodev,discard latemount,wait,check,quota,fileencryption=aes-256-xts:aes-256-cts:v2
+# The r03 PIT has CACHE but no METADATA. Never format an existing partition.
+/dev/block/by-name/cache /metadata ext4 nodev,noatime,nosuid wait,check,first_stage_mount
+/dev/block/by-name/boot /boot emmc defaults defaults
+/dev/block/by-name/recovery /recovery emmc defaults defaults
+/dev/block/by-name/misc /misc emmc defaults defaults
+/dev/block/by-name/vbmeta /vbmeta emmc defaults defaults

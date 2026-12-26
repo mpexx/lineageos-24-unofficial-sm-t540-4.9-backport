@@ -1,0 +1,3 @@
+# UART diagnostics only on the emulated board.
+on init && property:ro.boot.vm_console=1
+    start console

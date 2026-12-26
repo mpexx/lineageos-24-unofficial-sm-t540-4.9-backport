@@ -1,0 +1,22 @@
+--- a/techpack/audio/Makefile
++++ b/techpack/audio/Makefile
+@@ -7,6 +7,9 @@
+ ifeq ($(CONFIG_SEC_GTS4LV_PROJECT), y)
+ include $(srctree)/techpack/audio/config/sdm710auto_gts4lv.conf
+ export $(shell sed 's/=.*//' $(srctree)/techpack/audio/config/sdm710auto_gts4lv.conf)
++else ifeq ($(CONFIG_SEC_GTACTIVEXL_PROJECT), y)
++include $(srctree)/techpack/audio/config/sdm710auto_gtactivexl.conf
++export $(shell sed 's/=.*//' $(srctree)/techpack/audio/config/sdm710auto_gtactivexl.conf)
+ else
+ include $(srctree)/techpack/audio/config/sdm710auto_static.conf
+ export $(shell sed 's/=.*//' $(srctree)/techpack/audio/config/sdm710auto_static.conf)
+@@ -35,6 +38,9 @@
+ ifeq ($(CONFIG_SEC_GTS4LV_PROJECT), y)
+ LINUXINCLUDE    += \
+                 -include $(srctree)/techpack/audio/config/sdm710autoconf_gts4lv.h
++else ifeq ($(CONFIG_SEC_GTACTIVEXL_PROJECT), y)
++LINUXINCLUDE    += \
++                -include $(srctree)/techpack/audio/config/sdm710autoconf_gtactivexl.h
+ else
+ LINUXINCLUDE    += \
+                 -include $(srctree)/techpack/audio/config/sdm710autoconf.h

@@ -1,0 +1,12 @@
+on early-fs
+    start vold
+
+on fs
+    mount_all --early
+
+on late-fs
+    mount_all --late
+
+# Local QEMU userdebug diagnostics on the emulated UART only.
+on init && property:ro.boot.vm_console=1
+    start console

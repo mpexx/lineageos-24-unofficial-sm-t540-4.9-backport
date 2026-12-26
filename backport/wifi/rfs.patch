@@ -1,0 +1,26 @@
+--- a/Android.bp
++++ b/Android.bp
+@@ -588,6 +588,7 @@
+     installed_location: "rfs/msm/mpss/hlos",
+     symlink_target: select(soong_config_variable("rfs", "persist_symlink_target"), {
+         "persist": "/persist/hlos_rfs/shared",
++        "t540_data": "/data/vendor/hlos_rfs/shared",
+         default: "/mnt/vendor/persist/hlos_rfs/shared",
+     }),
+ }
+@@ -624,6 +625,7 @@
+     installed_location: "rfs/msm/mpss/readwrite",
+     symlink_target: select(soong_config_variable("rfs", "persist_symlink_target"), {
+         "persist": "/persist/rfs/msm/mpss",
++        "t540_data": "/data/vendor/rfs/msm/mpss",
+         default: "/mnt/vendor/persist/rfs/msm/mpss",
+     }),
+ }
+@@ -634,6 +636,7 @@
+     installed_location: "rfs/msm/mpss/shared",
+     symlink_target: select(soong_config_variable("rfs", "persist_symlink_target"), {
+         "persist": "/persist/rfs/shared",
++        "t540_data": "/data/vendor/rfs/shared",
+         default: "/mnt/vendor/persist/rfs/shared",
+     }),
+ }
