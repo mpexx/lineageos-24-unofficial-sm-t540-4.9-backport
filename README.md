@@ -8,7 +8,7 @@
 
 For the **Galaxy Tab Active Pro Wi-Fi SM-T540** (`gtactivexlwifi`), board revision r03, Samsung firmware T540XXS4CWJ1 and bootloader revision 4. Do not install on the SM-T545 or other variants.
 
-[Installation guide](INSTALL.md#english) · [Download LineageOS and Lineage Recovery](https://github.com/mpexx/lineageos-24-unofficial-sm-t540-4.9-backport/releases)
+[Installation guide](INSTALL.md#english) · [Download LineageOS and Lineage Recovery](https://github.com/mpexx/lineageos-24-unofficial-sm-t540-4.9-backport/releases) · [Discussion on XDA](https://xdaforums.com/t/rom-unofficial-android-17-sm-t540-lineageos-24-0-for-galaxy-tab-active-pro-wi-fi-linux-4-9-337-backport.4815078/)
 
 The ROM contains no Google apps or services. For the Play Store, install [MindTheGapps for Android 17 ARM64](https://github.com/MindTheGapps/17.0.0-arm64/releases/tag/MindTheGapps-17.0.0-arm64-20261127_104311) separately **before the first Android boot**.
 
@@ -33,7 +33,7 @@ Special thanks to [@anton-scholten](https://github.com/anton-scholten) and every
 
 Für das **Galaxy Tab Active Pro Wi-Fi SM-T540** (`gtactivexlwifi`) mit Platinenrevision r03, Samsung-Firmware T540XXS4CWJ1 und Bootloader-Revision 4. Nicht auf dem SM-T545 oder anderen Varianten installieren.
 
-[Installationsanleitung](INSTALL.md#deutsch) · [LineageOS und Lineage Recovery herunterladen](https://github.com/mpexx/lineageos-24-unofficial-sm-t540-4.9-backport/releases)
+[Installationsanleitung](INSTALL.md#deutsch) · [LineageOS und Lineage Recovery herunterladen](https://github.com/mpexx/lineageos-24-unofficial-sm-t540-4.9-backport/releases) · [Diskussion auf XDA](https://xdaforums.com/t/rom-unofficial-android-17-sm-t540-lineageos-24-0-for-galaxy-tab-active-pro-wi-fi-linux-4-9-337-backport.4815078/)
 
 Die ROM enthält keine Google-Apps oder Google-Dienste. Wer den Play Store nutzen möchte, installiert [MindTheGapps für Android 17 ARM64](https://github.com/MindTheGapps/17.0.0-arm64/releases/tag/MindTheGapps-17.0.0-arm64-20261127_104311) separat **vor dem ersten Android-Start**.
 
